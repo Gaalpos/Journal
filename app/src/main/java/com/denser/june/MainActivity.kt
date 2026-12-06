@@ -55,6 +55,11 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         lockSessionVM.clearAll()
+        // Switching the launcher icon closes the app's task, so a new icon chosen in
+        // settings is only applied once the app is in the background.
+        if (!isChangingConfigurations) {
+            com.denser.june.presentation.utils.AppIconManager.applyPending(this)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

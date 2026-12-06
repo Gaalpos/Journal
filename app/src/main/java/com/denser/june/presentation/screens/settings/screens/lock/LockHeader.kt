@@ -8,6 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
@@ -28,15 +30,16 @@ fun AppIconDisplay(
             .size(size)
             .clip(CircleShape)
     ) {
-        Image(
-            painter = painterResource(R.drawable.ic_launcher_background),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+        // Drawn in the app's theme colours, so it follows the chosen theme.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.primaryContainer)
         )
-        Image(
+        Icon(
             painter = painterResource(R.drawable.ic_launcher_foreground),
             contentDescription = "App Icon",
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier
                 .fillMaxSize()
                 .scale(1.25f),

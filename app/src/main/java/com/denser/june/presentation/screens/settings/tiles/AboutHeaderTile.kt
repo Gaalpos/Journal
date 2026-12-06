@@ -3,6 +3,7 @@ package com.denser.june.presentation.screens.settings.tiles
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -109,15 +110,16 @@ fun AboutHeaderTile() {
                     }
                 )
         ) {
-            Image(
-                painter = painterResource(R.drawable.ic_launcher_background),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+            // Drawn in the app's theme colours, so it follows the chosen theme.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.primaryContainer)
             )
-            Image(
+            Icon(
                 painter = painterResource(R.drawable.ic_launcher_foreground),
                 contentDescription = "App Icon",
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier
                     .fillMaxSize()
                     .scale(1.25f)

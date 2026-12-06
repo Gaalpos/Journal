@@ -102,6 +102,14 @@ fun AppearanceSettingsScreen() {
                         }
                     }
                 }
+                appearanceTiles["APP_ICON"]?.let { tile ->
+                    item {
+                        SettingSection {
+                            tile.content()
+                        }
+                    }
+                }
+
                 val fontAndLangGroup = listOfNotNull(appearanceTiles["APP_FONT"], appearanceTiles["LANGUAGE"], appearanceTiles["FORCE_LTR_APP_LAYOUT"])
                 if (fontAndLangGroup.isNotEmpty()) {
                     item {

@@ -1,0 +1,3 @@
+- New app icon: an outline open book.
+- Choose the app icon colour in Appearance settings.
+- The logo in About and the lock screen follows the app theme.

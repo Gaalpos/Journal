@@ -228,6 +228,14 @@ object SettingsTileRegistry {
                 content = { AppFontTile() }
             ),
             SettingTile(
+                key = "APP_ICON",
+                title = stringResource(R.string.app_icon),
+                subtitle = { context, _ -> context.getString(R.string.app_icon_desc) },
+                category = "Appearance",
+                keywords = listOf("icon", "launcher", "logo", "color", "colour", "home screen", "themed"),
+                content = { AppIconTile() }
+            ),
+            SettingTile(
                 key = "AMOLED",
                 title = stringResource(R.string.amoled),
                 subtitle = { _, _ -> null },

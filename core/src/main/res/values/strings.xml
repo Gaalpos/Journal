@@ -639,4 +639,11 @@
     <string name="fork_maintainer">Fork maintainer</string>
     <string name="original_developer">Original developer</string>
     <string name="fork_of_app_by">A fork of %1$s by %2$s</string>
+    <string name="app_icon">App icon</string>
+    <string name="app_icon_desc">Colour of the launcher icon. It changes when you leave the app. To match your wallpaper, turn on themed icons in your launcher.</string>
+    <string name="app_icon_blue">Blue</string>
+    <string name="app_icon_peach">Peach</string>
+    <string name="app_icon_green">Green</string>
+    <string name="app_icon_lavender">Lavender</string>
+    <string name="app_icon_dark">Dark</string>
 </resources>

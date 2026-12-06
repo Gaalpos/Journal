@@ -586,4 +586,11 @@
     <string name="fork_maintainer">Mantenedor del fork</string>
     <string name="original_developer">Desarrollador original</string>
     <string name="fork_of_app_by">Un fork de %1$s, de %2$s</string>
+    <string name="app_icon">Icono de la app</string>
+    <string name="app_icon_desc">Color del icono en el launcher. Cambia al salir de la app. Para que combine con tu fondo, activa los iconos temáticos en tu launcher.</string>
+    <string name="app_icon_blue">Azul</string>
+    <string name="app_icon_peach">Melocotón</string>
+    <string name="app_icon_green">Verde</string>
+    <string name="app_icon_lavender">Lavanda</string>
+    <string name="app_icon_dark">Oscuro</string>
 </resources>

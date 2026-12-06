@@ -1,0 +1,4 @@
+- Long-press and drag to reorder a journal's images.
+- Smoother switching between home tabs.
+- Location shown under the images on home cards.
+- About: fork credits and maintainer links.

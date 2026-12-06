@@ -1,5 +1,6 @@
 package com.denser.june.presentation.screens.settings.tiles
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,8 +20,75 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 
+private data class DeveloperLink(
+    @param:DrawableRes val iconRes: Int,
+    val contentDescription: String,
+    val url: String,
+)
+
+/** The people behind the app: the fork's maintainer first, then June's original developer. */
 @Composable
 fun DeveloperTile() {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        DeveloperCard(
+            name = Constants.FORK_DEVELOPER_NAME,
+            role = stringResource(R.string.fork_maintainer),
+            imageUrl = Constants.FORK_DEVELOPER_IMAGE,
+            links = listOf(
+                DeveloperLink(
+                    iconRes = R.drawable.github,
+                    contentDescription = stringResource(R.string.brand_github),
+                    url = Constants.FORK_DEVELOPER_GITHUB_URL,
+                ),
+                DeveloperLink(
+                    iconRes = R.drawable.language_24px,
+                    contentDescription = stringResource(R.string.brand_website),
+                    url = Constants.FORK_DEVELOPER_WEBSITE,
+                ),
+                DeveloperLink(
+                    iconRes = R.drawable.bluesky,
+                    contentDescription = stringResource(R.string.brand_bluesky),
+                    url = Constants.FORK_DEVELOPER_BLUESKY_URL,
+                ),
+                DeveloperLink(
+                    iconRes = R.drawable.ko_fi,
+                    contentDescription = stringResource(R.string.brand_ko_fi),
+                    url = Constants.FORK_DEVELOPER_KOFI_URL,
+                ),
+            ),
+        )
+        DeveloperCard(
+            name = Constants.DEVELOPER_NAME,
+            role = stringResource(R.string.original_developer),
+            imageUrl = Constants.DEVELOPER_IMAGE,
+            links = listOf(
+                DeveloperLink(
+                    iconRes = R.drawable.github,
+                    contentDescription = stringResource(R.string.brand_github),
+                    url = Constants.DEVELOPER_GITHUB_URL,
+                ),
+                DeveloperLink(
+                    iconRes = R.drawable.buy_me_a_coffee,
+                    contentDescription = stringResource(R.string.brand_buy_me_a_coffee),
+                    url = Constants.BUY_ME_A_COFFEE_URL,
+                ),
+                DeveloperLink(
+                    iconRes = R.drawable.alternate_email_24px,
+                    contentDescription = stringResource(R.string.brand_email),
+                    url = Constants.DEVELOPER_EMAIL,
+                ),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun DeveloperCard(
+    name: String,
+    role: String,
+    imageUrl: String,
+    links: List<DeveloperLink>,
+) {
     val uriHandler = LocalUriHandler.current
     val imageLoader = koinInject<ImageLoader>()
     Surface(
@@ -39,7 +107,7 @@ fun DeveloperTile() {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 AsyncImage(
-                    model = Constants.DEVELOPER_IMAGE,
+                    model = imageUrl,
                     imageLoader = imageLoader,
                     contentDescription = "Developer Profile Picture",
                     placeholder = painterResource(R.drawable.person_24px_fill),
@@ -56,12 +124,12 @@ fun DeveloperTile() {
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = Constants.DEVELOPER_NAME,
+                        text = name,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Developer",
+                        text = role,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -75,53 +143,23 @@ fun DeveloperTile() {
                     .fillMaxWidth()
                     .padding(start = 64.dp)
             ) {
-                FilledTonalButton(
-                    onClick = { uriHandler.openUri(Constants.DEVELOPER_GITHUB_URL) },
-                    shape = RoundedCornerShape(50),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.github),
-                        contentDescription = stringResource(R.string.brand_github),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                FilledTonalButton(
-                    onClick = { uriHandler.openUri(Constants.BUY_ME_A_COFFEE_URL) },
-                    shape = RoundedCornerShape(50),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.buy_me_a_coffee),
-                        contentDescription = stringResource(R.string.brand_buy_me_a_coffee),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                FilledTonalButton(
-                    onClick = { uriHandler.openUri(Constants.DEVELOPER_EMAIL) },
-                    shape = RoundedCornerShape(50),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.alternate_email_24px),
-                        contentDescription = stringResource(R.string.brand_email),
-                        modifier = Modifier.size(18.dp)
-                    )
+                links.forEach { link ->
+                    FilledTonalButton(
+                        onClick = { uriHandler.openUri(link.url) },
+                        shape = RoundedCornerShape(50),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(link.iconRes),
+                            contentDescription = link.contentDescription,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }

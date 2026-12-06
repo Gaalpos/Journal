@@ -4,6 +4,10 @@
     <string name="brand_github" translatable="false">GitHub</string>
     <string name="brand_buy_me_a_coffee" translatable="false">Buy Me a Coffee</string>
     <string name="brand_email" translatable="false">Email</string>
+    <string name="brand_website" translatable="false">Website</string>
+    <string name="brand_ko_fi" translatable="false">Ko-fi</string>
+    <string name="brand_bluesky" translatable="false">Bluesky</string>
+    <string name="brand_original_app_name" translatable="false">June</string>
     <string name="brand_daily_you" translatable="false">Daily You</string>
     <string name="brand_diarium" translatable="false">Diarium</string>
     <string name="brand_day_one" translatable="false">Day One</string>
@@ -632,4 +636,7 @@
     <string name="vault_no_lock_warning">No Vault lock set</string>
     <string name="large_home_cards">Large cards on home</string>
     <string name="large_home_cards_desc">Show every entry with the date, chips and media, like the most recent one</string>
+    <string name="fork_maintainer">Fork maintainer</string>
+    <string name="original_developer">Original developer</string>
+    <string name="fork_of_app_by">A fork of %1$s by %2$s</string>
 </resources>

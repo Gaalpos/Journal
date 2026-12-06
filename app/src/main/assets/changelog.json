@@ -1,5 +1,14 @@
 [
   {
+    "version": "v2.2.3",
+    "changes": [
+      "Long-press and drag to reorder a journal's images.",
+      "Smoother switching between home tabs.",
+      "Location shown under the images on home cards.",
+      "About: fork credits and maintainer links."
+    ]
+  },
+  {
     "version": "v2.2.2",
     "changes": [
       "Cloud sync optimizations for large libraries.",

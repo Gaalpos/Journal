@@ -583,4 +583,7 @@
     <string name="vault_no_lock_warning">No hay bloqueo de bóveda configurado</string>
     <string name="large_home_cards">Tarjetas grandes en inicio</string>
     <string name="large_home_cards_desc">Muestra todas las entradas con la fecha, etiquetas y fotos, como la más reciente</string>
+    <string name="fork_maintainer">Mantenedor del fork</string>
+    <string name="original_developer">Desarrollador original</string>
+    <string name="fork_of_app_by">Un fork de %1$s, de %2$s</string>
 </resources>

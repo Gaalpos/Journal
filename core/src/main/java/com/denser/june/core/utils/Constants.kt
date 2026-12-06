@@ -13,6 +13,15 @@ object Constants {
     const val DEVELOPER_IMAGE = "https://github.com/DenserMeerkat.png"
     const val DEVELOPER_NAME = "Denser Meerkat"
 
+    // This fork (Journal) and its maintainer
+    const val FORK_GITHUB_URL = "https://github.com/Gaalpos/Journal"
+    const val FORK_DEVELOPER_NAME = "Gaalpos"
+    const val FORK_DEVELOPER_GITHUB_URL = "https://github.com/Gaalpos"
+    const val FORK_DEVELOPER_IMAGE = "https://github.com/Gaalpos.png"
+    const val FORK_DEVELOPER_WEBSITE = "https://gaalpos.dev"
+    const val FORK_DEVELOPER_KOFI_URL = "https://ko-fi.com/gaalpos"
+    const val FORK_DEVELOPER_BLUESKY_URL = "https://bsky.app/profile/gaalpos.com"
+
     // Map Attribution & Copyright Links
     const val MAPLIBRE_URL = "https://maplibre.org/"
     const val MAPTILER_COPYRIGHT_URL = "https://www.maptiler.com/copyright/"

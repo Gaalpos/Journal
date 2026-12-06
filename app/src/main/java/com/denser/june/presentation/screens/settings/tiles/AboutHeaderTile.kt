@@ -3,7 +3,9 @@ package com.denser.june.presentation.screens.settings.tiles
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.denser.june.BuildConfig
 import com.denser.june.core.R
@@ -130,6 +133,23 @@ fun AboutHeaderTile() {
             color = MaterialTheme.colorScheme.onSurface
         )
 
+        // This app is a fork: credit the original project and link to it.
+        Text(
+            text = stringResource(
+                R.string.fork_of_app_by,
+                stringResource(R.string.brand_original_app_name),
+                Constants.DEVELOPER_NAME
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textDecoration = TextDecoration.Underline,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { uriHandler.openUri(Constants.GITHUB_URL) }
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+
         Spacer(modifier = Modifier.height(14.dp))
 
         // Connected button group with newsletter icon, version name, and check for update icon
@@ -163,18 +183,13 @@ fun AboutHeaderTile() {
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Full-width connected button group with interaction effects: GitHub, Play Store, Translate, and License
+        // Full-width connected button group: this fork's GitHub, Translate, and License
         JuneConnectedActionBar(
             actions = listOf(
                 ConnectedBarAction(
                     iconRes = R.drawable.github,
                     contentDescription = "GitHub",
-                    onClick = { uriHandler.openUri(Constants.GITHUB_URL) }
-                ),
-                ConnectedBarAction(
-                    iconRes = R.drawable.play_store,
-                    contentDescription = "Play Store",
-                    onClick = { uriHandler.openUri(Constants.PLAY_STORE_URL) }
+                    onClick = { uriHandler.openUri(Constants.FORK_GITHUB_URL) }
                 ),
                 ConnectedBarAction(
                     iconRes = R.drawable.weblate,

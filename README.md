@@ -1,12 +1,12 @@
 <picture>
   <source srcset="fastlane/metadata/android/en-US/images/banner.jpg">
-  <img alt="June: Capture, Express and Own your Memories!" src="fastlane/metadata/android/en-US/images/banner.jpg" style="border-radius:32px;">
+  <img alt="Journal: Capture, Express and Own your Memories!" src="fastlane/metadata/android/en-US/images/banner.jpg" style="border-radius:32px;">
 </picture>
 
 <br>
 
 <p align="center">
-  <strong>June is an open-source alternative to Pixel Journal</strong><br>
+  <strong>Journal is an open-source alternative to Pixel Journal</strong><br>
   Built with Jetpack Compose and Material 3 Expressive 
 </p>
 

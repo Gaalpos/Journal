@@ -1,6 +1,6 @@
 <resources>
     <!-- Non-Translatable -->
-    <string name="brand_app_name" translatable="false">June</string>
+    <string name="brand_app_name" translatable="false">Journal</string>
     <string name="brand_github" translatable="false">GitHub</string>
     <string name="brand_buy_me_a_coffee" translatable="false">Buy Me a Coffee</string>
     <string name="brand_email" translatable="false">Email</string>

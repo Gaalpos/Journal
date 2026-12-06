@@ -13,10 +13,10 @@ plugins {
     // alias(libs.plugins.hotswan.compiler)
 }
 
-val appName = "June"
-val appId = "com.denser.june"
+val appName = "Journal"
+val appId = "com.gaalpos.journal"
 val appNamespace = "com.denser.june"
-val apkNamePrefix = "june"
+val apkNamePrefix = "journal"
 
 // Format: M mm pp b
 val appVersionCode = 202020
@@ -157,7 +157,6 @@ val revenueCatApiKey = (localProperties["REVENUECAT_API_KEY"] ?: System.getenv("
             signingConfigs.findByName("debug")?.let {
                 signingConfig = it
             }
-            applicationIdSuffix = ".debug"
             resValue("string", "app_name", appName)
             versionNameSuffix = "-dev"
         }

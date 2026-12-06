@@ -225,6 +225,15 @@ class EditorVM(
                     updateState { it.copy(images = currentImages) }
                 }
             }
+            is EditorAction.ReorderImages -> {
+                val current = _state.value.images
+                if (action.images != current &&
+                    action.images.size == current.size &&
+                    action.images.toSet() == current.toSet()
+                ) {
+                    updateState { it.copy(images = action.images) }
+                }
+            }
             is EditorAction.Refresh -> updateState { it }
 
             is EditorAction.UpdateTags -> updateState { it.copy(tags = action.tags) }

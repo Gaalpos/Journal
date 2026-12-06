@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.denser.june.core.R
 import com.denser.june.core.domain.model.Journal
+import com.denser.june.core.domain.model.JournalLocation
 import com.denser.june.core.utils.*
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -274,8 +275,45 @@ fun HighlightJournalCard(
                         roundedCornerShape = RoundedCornerShape(16.dp)
                     )
                 }
+                journal.location?.let { location ->
+                    JournalCardLocation(location = location, color = colors.dateColor)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun JournalCardLocation(location: JournalLocation, color: Color) {
+    val name = location.name?.takeIf { it.isNotBlank() }
+    val locality = location.locality?.takeIf { it.isNotBlank() && it != name }
+    val label = when {
+        name != null && locality != null -> "$name · $locality"
+        name != null -> name
+        locality != null -> locality
+        else -> location.address?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.pinned_location)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.location_on_24px),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

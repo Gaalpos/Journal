@@ -203,6 +203,9 @@ fun EditorScreen(
                     )
                 )
             },
+            onReorderMedia = if (isCustomizing) null else { order ->
+                viewModel.onAction(EditorAction.ReorderImages(order.reversed()))
+            },
             onMediaClick = { path ->
                 if (!isCustomizing) {
                     navigator.navigateTo(

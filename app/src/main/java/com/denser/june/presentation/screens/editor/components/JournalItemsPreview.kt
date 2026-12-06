@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +34,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.denser.june.core.R
@@ -43,7 +58,9 @@ import com.denser.june.core.domain.model.JournalAudio
 import com.denser.june.core.domain.model.JournalLocation
 import com.denser.june.core.domain.model.SongDetails
 import com.denser.june.presentation.components.JuneConnectedButtonGroup
+import com.denser.june.presentation.components.journal.JournalMediaItem
 import com.denser.june.presentation.components.journal.JournalMosaicCard
+import com.denser.june.presentation.components.journal.rememberMediaReorderState
 import kotlinx.coroutines.launch
 
 sealed interface JournalPreviewItem {
@@ -73,6 +90,36 @@ fun JournalItemsPreview(
     theme: com.denser.june.core.domain.model.JournalTheme? = null
 ) {
     val scope = rememberCoroutineScope()
+
+    // Images are stored oldest-first with the front image last; the strip shows them front-first.
+    val reorderState = rememberMediaReorderState { order ->
+        mediaOperations.onReorderMedia?.invoke(order)
+    }
+    val sourceImages = remember(mediaPaths) { mediaPaths.reversed() }
+    val displayImages = reorderState.displayOrder(sourceImages)
+    val currentDisplayImages by rememberUpdatedState(displayImages)
+    val dragCallbacks = remember(reorderState) { reorderState.callbacks { currentDisplayImages } }
+    val reorderEnabled = !readOnly && mediaOperations.onReorderMedia != null && mediaPaths.size > 1
+    val stripScrollState = rememberScrollState()
+    var stripBounds by remember { mutableStateOf(Rect.Zero) }
+    val edgeZonePx = with(LocalDensity.current) { 48.dp.toPx() }
+    val isDraggingMedia = reorderState.draggingPath != null
+
+    // Scroll the strip while the finger rests near either edge, re-checking the slot under it.
+    LaunchedEffect(isDraggingMedia) {
+        while (isDraggingMedia) {
+            withFrameNanos { }
+            val x = reorderState.pointer.x
+            val speed = when {
+                x < stripBounds.left + edgeZonePx -> -12f
+                x > stripBounds.right - edgeZonePx -> 12f
+                else -> 0f
+            }
+            if (speed != 0f && stripScrollState.scrollBy(speed) != 0f) {
+                reorderState.evaluate()
+            }
+        }
+    }
 
     val verticalSlides = remember(mediaPaths, audios, songDetails, location) {
         val list = mutableListOf<JournalPreviewItem>()
@@ -161,7 +208,11 @@ fun JournalItemsPreview(
     )
 
     Column {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { stripBounds = it.boundsInRoot() }
+        ) {
             val pagerHeight = maxWidth / 1.7f
             VerticalPager(
                 state = pagerState,
@@ -174,7 +225,7 @@ fun JournalItemsPreview(
                     when (val slide = verticalSlides.getOrNull(pageIndex)) {
                         is JournalPreviewItem.Song -> "song_${slide.details.title}_${slide.details.artistName}"
                         is JournalPreviewItem.Map -> "map_${slide.location.latitude}_${slide.location.longitude}"
-                        is JournalPreviewItem.Images -> "images_${slide.paths.hashCode()}"
+                        is JournalPreviewItem.Images -> "images"
                         is JournalPreviewItem.Audios -> "audios_${slide.audios.hashCode()}"
                         null -> pageIndex
                     }
@@ -237,9 +288,7 @@ fun JournalItemsPreview(
                             }
                         }
                         is JournalPreviewItem.Images -> {
-                            val chunks = remember(slide.paths) {
-                                slide.paths.reversed().chunked(3)
-                            }
+                            val chunks = remember(displayImages) { displayImages.chunked(3) }
                             val widthFraction = if (chunks.size > 1) 0.95f else 1f
                             val effectiveOperations = remember(mediaOperations, readOnly) {
                                 if (readOnly) {
@@ -254,39 +303,75 @@ fun JournalItemsPreview(
                                 }
                             }
 
-                            LazyRow(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = if (chunks.size == 1) 16.dp else 0.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                if (chunks.size > 1) {
-                                    item { Spacer(modifier = Modifier.width(0.dp)) }
+                            // A plain scrolling Row rather than a LazyRow: cards are never
+                            // disposed, so a tile keeps its drag gesture however far the strip
+                            // scrolls. Journals hold few enough images for this to be cheap.
+                            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                                val cardWidth = if (chunks.size > 1) {
+                                    (maxWidth - 32.dp) * widthFraction
+                                } else {
+                                    maxWidth - 32.dp
                                 }
-                                items(
-                                    items = chunks,
-                                    key = { chunk -> chunk.joinToString(",") }
-                                ) { chunk ->
-                                    Box(
-                                        modifier = Modifier
-                                            .fillParentMaxWidth(widthFraction)
-                                            .fillMaxHeight()
-                                    ) {
-                                        JournalMosaicCard(
-                                            modifier = Modifier.fillMaxSize(),
-                                            mediaList = chunk,
-                                            operations = effectiveOperations,
-                                            processingMediaPaths = processingMediaPaths,
-                                            enableContextMenu = !readOnly,
-                                        )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .horizontalScroll(stripScrollState, enabled = reorderState.draggingPath == null)
+                                        .padding(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    chunks.forEachIndexed { chunkIndex, chunk ->
+                                        key(chunkIndex) {
+                                            JournalMosaicCard(
+                                                modifier = Modifier
+                                                    .width(cardWidth)
+                                                    .fillMaxHeight(),
+                                                mediaList = chunk,
+                                                operations = effectiveOperations,
+                                                processingMediaPaths = processingMediaPaths,
+                                                enableContextMenu = !readOnly,
+                                                reorderState = if (reorderEnabled) reorderState else null,
+                                                dragCallbacks = if (reorderEnabled) dragCallbacks else null,
+                                                slotOffset = chunkIndex * 3,
+                                            )
+                                        }
                                     }
-                                }
-                                if (chunks.size > 1) {
-                                    item { Spacer(modifier = Modifier.width(0.dp)) }
                                 }
                             }
                         }
                     }
+                }
+            }
+
+            // The lifted image, drawn above the pager so no card or page clips it.
+            val liftedPath = reorderState.draggingPath
+            if (liftedPath != null) {
+                val density = LocalDensity.current
+                val size = reorderState.liftedSize
+                Box(
+                    modifier = Modifier
+                        .zIndex(1f)
+                        .offset {
+                            val topLeft = reorderState.pointer - reorderState.grabOffset - stripBounds.topLeft
+                            IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt())
+                        }
+                        .size(with(density) { size.width.toDp() }, with(density) { size.height.toDp() })
+                        .graphicsLayer {
+                            scaleX = 1.06f
+                            scaleY = 1.06f
+                            shadowElevation = 12.dp.toPx()
+                            shape = RoundedCornerShape(16.dp)
+                            clip = true
+                        }
+                ) {
+                    JournalMediaItem(
+                        path = liftedPath,
+                        modifier = Modifier.fillMaxSize(),
+                        operations = mediaOperations,
+                        isLargeItem = false,
+                        enablePlayback = false,
+                        enableContextMenu = false,
+                        isProcessing = false,
+                    )
                 }
             }
         }

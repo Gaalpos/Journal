@@ -44,6 +44,7 @@ import kotlin.math.abs
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimelinePage(
+    isSelected: Boolean = true,
     viewModel: TimelineVM = koinViewModel()
 ) {
     val navigator = koinInject<AppNavigator>()
@@ -65,8 +66,14 @@ fun TimelinePage(
     val monthStripState = rememberLazyListState()
     val yearTextCache = rememberYearCalendarTextCache(startOfWeek)
 
-    BackHandler(enabled = isYearView) {
+    BackHandler(enabled = isYearView && isSelected) {
         viewModel.closeYearView()
+    }
+
+    // Home keeps this page composed while another tab is shown; stop playback on leaving,
+    // as happened when the page used to be disposed.
+    LaunchedEffect(isSelected) {
+        if (!isSelected) viewModel.pause()
     }
 
     val density = LocalDensity.current

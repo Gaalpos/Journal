@@ -16,7 +16,28 @@ fun JournalMosaicCard(
     roundedCornerShape: RoundedCornerShape = RoundedCornerShape(24.dp),
     processingMediaPaths: Set<String> = emptySet(),
     enableContextMenu: Boolean = true,
+    reorderState: MediaReorderState? = null,
+    dragCallbacks: MediaDragCallbacks? = null,
+    /** Position of this card's first tile in the overall display order. */
+    slotOffset: Int = 0,
 ) {
+    // Tiles are positional (not keyed by path) so a tile being long-press dragged keeps
+    // its gesture while the live reorder changes which media it shows.
+    @Composable
+    fun Tile(index: Int, tileModifier: Modifier, isLargeItem: Boolean) {
+        val path = mediaList[index]
+        JournalMediaItem(
+            path = path,
+            modifier = tileModifier.reorderSlot(reorderState, slotOffset + index, path),
+            isLargeItem = isLargeItem,
+            enablePlayback = enablePlayback,
+            enableContextMenu = enableContextMenu,
+            operations = operations,
+            isProcessing = processingMediaPaths.contains(path),
+            dragCallbacks = dragCallbacks,
+        )
+    }
+
     Box(
         modifier = modifier
             .fillMaxHeight()
@@ -25,68 +46,20 @@ fun JournalMosaicCard(
         Row(modifier = Modifier.fillMaxSize()) {
             when (mediaList.size) {
                 1 -> {
-                    JournalMediaItem(
-                        path = mediaList[0],
-                        modifier = Modifier.fillMaxSize(),
-                        isLargeItem = true,
-                        enablePlayback = enablePlayback,
-                        enableContextMenu = enableContextMenu,
-                        operations = operations,
-                        isProcessing = processingMediaPaths.contains(mediaList[0]),
-                    )
+                    Tile(0, Modifier.fillMaxSize(), isLargeItem = true)
                 }
                 2 -> {
-                    JournalMediaItem(
-                        path = mediaList[0],
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        isLargeItem = false,
-                        enablePlayback = enablePlayback,
-                        enableContextMenu = enableContextMenu,
-                        operations = operations,
-                        isProcessing = processingMediaPaths.contains(mediaList[0]),
-                    )
+                    Tile(0, Modifier.weight(1f).fillMaxHeight(), isLargeItem = false)
                     Spacer(modifier = Modifier.width(4.dp))
-                    JournalMediaItem(
-                        path = mediaList[1],
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        isLargeItem = false,
-                        enablePlayback = enablePlayback,
-                        enableContextMenu = enableContextMenu,
-                        operations = operations,
-                        isProcessing = processingMediaPaths.contains(mediaList[1]),
-                    )
+                    Tile(1, Modifier.weight(1f).fillMaxHeight(), isLargeItem = false)
                 }
                 3 -> {
-                    JournalMediaItem(
-                        path = mediaList[0],
-                        modifier = Modifier.weight(0.66f).fillMaxHeight(),
-                        isLargeItem = true,
-                        enablePlayback = enablePlayback,
-                        enableContextMenu = enableContextMenu,
-                        operations = operations,
-                        isProcessing = processingMediaPaths.contains(mediaList[0]),
-                    )
+                    Tile(0, Modifier.weight(0.66f).fillMaxHeight(), isLargeItem = true)
                     Spacer(modifier = Modifier.width(4.dp))
                     Column(modifier = Modifier.weight(0.34f).fillMaxHeight()) {
-                        JournalMediaItem(
-                            path = mediaList[1],
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            isLargeItem = false,
-                            enablePlayback = enablePlayback,
-                            enableContextMenu = enableContextMenu,
-                            operations = operations,
-                            isProcessing = processingMediaPaths.contains(mediaList[1]),
-                        )
+                        Tile(1, Modifier.weight(1f).fillMaxWidth(), isLargeItem = false)
                         Spacer(modifier = Modifier.height(4.dp))
-                        JournalMediaItem(
-                            path = mediaList[2],
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            isLargeItem = false,
-                            enablePlayback = enablePlayback,
-                            enableContextMenu = enableContextMenu,
-                            operations = operations,
-                            isProcessing = processingMediaPaths.contains(mediaList[2]),
-                        )
+                        Tile(2, Modifier.weight(1f).fillMaxWidth(), isLargeItem = false)
                     }
                 }
             }

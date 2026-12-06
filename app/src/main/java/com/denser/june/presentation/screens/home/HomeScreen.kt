@@ -13,6 +13,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
@@ -59,6 +61,18 @@ fun HomeScreen() {
     val journalPrefs = koinInject<com.denser.june.core.domain.preferences.JournalPreferences>()
     val isAutoTimeEnabled by journalPrefs.isAutoTimeEnabled().collectAsStateWithLifecycle(initialValue = false)
     val pagerState = rememberPagerState(pageCount = { HomeTab.entries.size })
+
+    // Keep every tab composed once the first screen is up. Otherwise switching tabs builds
+    // the destination page (and any page in between) from scratch mid-animation, and its
+    // data streams restart, so content pops in while it slides: a visible hitch.
+    // Deferred by a frame so app start only pays for the first tab.
+    var keepTabsAlive by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!keepTabsAlive) {
+            withFrameNanos { }
+            keepTabsAlive = true
+        }
+    }
     val scope = rememberCoroutineScope()
 
     val tagsVM: TagsVM = koinViewModel()
@@ -254,6 +268,7 @@ fun HomeScreen() {
                 HorizontalPager(
                     userScrollEnabled = false,
                     state = pagerState,
+                    beyondViewportPageCount = if (keepTabsAlive) HomeTab.entries.size - 1 else 0,
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
                     when (HomeTab.entries[page]) {
@@ -263,7 +278,9 @@ fun HomeScreen() {
                             viewModel = journalsVM
                         )
                         HomeTab.Tags -> TagsPage()
-                        HomeTab.Timeline -> TimelinePage()
+                        HomeTab.Timeline -> TimelinePage(
+                            isSelected = pagerState.currentPage == HomeTab.Timeline.ordinal
+                        )
                     }
                 }
             }

@@ -8,16 +8,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.denser.june.core.R
 import com.denser.june.core.domain.model.SongDetails
 import com.denser.june.presentation.components.*
 import com.denser.june.presentation.components.journal.JournalMediaItem
+import com.denser.june.presentation.components.journal.MediaDragCallbacks
+import androidx.compose.ui.geometry.Offset
 import com.denser.june.presentation.components.journal.MediaOperations
 import com.denser.june.presentation.navigation.AppNavigator
 import com.denser.june.presentation.navigation.Route
@@ -80,6 +84,45 @@ fun ItemGalleryScreen(
         )
     }
 
+    // Images are stored oldest-first with the front (cover) image last; the grid shows
+    // them front-first. This local copy is what the user rearranges while dragging and
+    // is written back to the editor when the drag ends.
+    var displayImages by remember(state.images) { mutableStateOf(state.images.reversed()) }
+    val displayKeys = remember(displayImages) { imageKeys(displayImages) }
+    val gridState = rememberLazyGridState()
+    val dragDropState = rememberGridDragDropState(
+        gridState = gridState,
+        canMove = { key -> key is String && key.startsWith(IMAGE_KEY_PREFIX) },
+        onMove = { fromKey, toKey ->
+            val keys = imageKeys(displayImages)
+            val from = keys.indexOf(fromKey)
+            val to = keys.indexOf(toKey)
+            if (from != -1 && to != -1) {
+                displayImages = displayImages.toMutableList().apply { add(to, removeAt(from)) }
+            }
+        },
+        onDragEnd = {
+            viewModel.onAction(EditorAction.ReorderImages(displayImages.reversed()))
+        }
+    )
+
+    val currentDisplayImages by rememberUpdatedState(displayImages)
+    val dragCallbacks = remember(dragDropState) {
+        var lastPointer = Offset.Zero
+        MediaDragCallbacks(
+            onDragStart = { path, pointer ->
+                lastPointer = pointer
+                val index = currentDisplayImages.indexOf(path)
+                if (index != -1) dragDropState.onDragStart(imageKeys(currentDisplayImages)[index])
+            },
+            onDrag = { pointer ->
+                dragDropState.onDrag(pointer - lastPointer)
+                lastPointer = pointer
+            },
+            onDragEnd = { dragDropState.onDragStop() },
+        )
+    }
+
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val layoutClass = LocalJuneLayoutClass.current
 
@@ -96,6 +139,7 @@ fun ItemGalleryScreen(
         }
     ) { padding ->
         LazyVerticalGrid(
+            state = gridState,
             columns = if (layoutClass.isCompact) GridCells.Fixed(2) else GridCells.Adaptive(minSize = 160.dp),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -149,17 +193,43 @@ fun ItemGalleryScreen(
                     )
                 }
             }
-            itemsIndexed(state.images.reversed()) { _, path ->
-                JournalMediaItem(
-                    path = path,
+            itemsIndexed(displayImages, key = { index, _ -> displayKeys[index] }) { index, path ->
+                val key = displayKeys[index]
+                val isDragging = dragDropState.draggingKey == key
+                Box(
                     modifier = Modifier
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(16.dp)),
-                    operations = mediaOperations,
-                    isLargeItem = false,
-                    enablePlayback = false,
-                    isProcessing = state.processingMediaPaths.contains(path),
-                )
+                        .then(
+                            if (isDragging) {
+                                Modifier
+                                    .zIndex(1f)
+                                    .graphicsLayer {
+                                        val offset = dragDropState.draggingItemOffset
+                                        translationX = offset.x
+                                        translationY = offset.y
+                                        scaleX = 1.05f
+                                        scaleY = 1.05f
+                                        shadowElevation = 8.dp.toPx()
+                                        shape = RoundedCornerShape(16.dp)
+                                        clip = true
+                                    }
+                            } else {
+                                Modifier.animateItem()
+                            }
+                        )
+                ) {
+                    JournalMediaItem(
+                        path = path,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(16.dp)),
+                        operations = mediaOperations,
+                        isLargeItem = false,
+                        enablePlayback = false,
+                        isProcessing = state.processingMediaPaths.contains(path),
+                        dragCallbacks = if (displayImages.size > 1) dragCallbacks else null,
+                    )
+                }
             }
         }
     }
@@ -177,5 +247,16 @@ fun ItemGalleryScreen(
             },
             onDismiss = { showLocationDialog = false }
         )
+    }
+}
+
+private const val IMAGE_KEY_PREFIX = "image:"
+
+/** Stable, unique lazy keys for [paths], numbering repeats of the same path. */
+private fun imageKeys(paths: List<String>): List<String> {
+    val seen = HashMap<String, Int>()
+    return paths.map { path ->
+        val n = seen.merge(path, 1, Int::plus)!!
+        if (n == 1) IMAGE_KEY_PREFIX + path else "$IMAGE_KEY_PREFIX$path#$n"
     }
 }

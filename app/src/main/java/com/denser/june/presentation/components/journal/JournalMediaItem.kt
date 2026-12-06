@@ -6,7 +6,10 @@ import android.view.LayoutInflater
 import androidx.annotation.OptIn
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -23,12 +26,19 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -69,8 +79,15 @@ fun JournalMediaItem(
     enablePlayback: Boolean = true,
     enableContextMenu: Boolean = true,
     isProcessing: Boolean = false,
+    dragCallbacks: MediaDragCallbacks? = null,
 ) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val currentPath by rememberUpdatedState(path)
+    val currentOperations by rememberUpdatedState(operations)
+    val currentDragCallbacks by rememberUpdatedState(dragCallbacks)
+    val currentEnableContextMenu by rememberUpdatedState(enableContextMenu)
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val interactionSource = remember { MutableInteractionSource() }
 
     var showMenu by remember { mutableStateOf(false) }
@@ -128,7 +145,66 @@ fun JournalMediaItem(
             .clip(RoundedCornerShape(4.dp))
             .indication(interactionSource, LocalIndication.current)
             .then(
-                if (shouldCaptureTouch) {
+                if (shouldCaptureTouch && dragCallbacks != null) {
+                    // Keyed on nothing that changes while dragging: during a live reorder this
+                    // slot may start showing another image, and the gesture must survive that.
+                    Modifier
+                        .onGloballyPositioned { coordinates[0] = it }
+                        .pointerInput(Unit) {
+                            fun toRoot(position: Offset): Offset =
+                                coordinates[0]?.takeIf { it.isAttached }?.localToRoot(position) ?: position
+
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                val press = PressInteraction.Press(down.position)
+                                interactionSource.tryEmit(press)
+                                val slop = viewConfiguration.touchSlop
+
+                                // null = held long enough; true = tapped; false = moved/cancelled (scroll)
+                                val outcome: Boolean? = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                    var result = false
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id }
+                                        if (change == null || change.isConsumed) break
+                                        if (change.changedToUp()) { result = true; break }
+                                        if ((change.position - down.position).getDistance() > slop) break
+                                    }
+                                    result
+                                }
+                                interactionSource.tryEmit(PressInteraction.Release(press))
+
+                                when (outcome) {
+                                    true -> currentOperations.onMediaClick?.invoke(currentPath)
+                                    false -> Unit
+                                    null -> {
+                                        val callbacks = currentDragCallbacks ?: return@awaitEachGesture
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        down.consume()
+                                        callbacks.onDragStart(currentPath, toRoot(down.position))
+                                        var moved = false
+                                        try {
+                                            drag(down.id) { change ->
+                                                if ((change.position - down.position).getDistance() > slop) moved = true
+                                                callbacks.onDrag(toRoot(change.position))
+                                                change.consume()
+                                            }
+                                        } finally {
+                                            callbacks.onDragEnd()
+                                        }
+                                        if (!moved) {
+                                            if (currentEnableContextMenu) {
+                                                showMenu = true
+                                                pressOffset = DpOffset(down.position.x.toDp(), down.position.y.toDp())
+                                            } else {
+                                                currentOperations.onMediaLongClick?.invoke(currentPath)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                } else if (shouldCaptureTouch) {
                     Modifier.pointerInput(operations.onMediaClick, operations.onMediaLongClick, enableContextMenu) {
                         detectTapGestures(
                             onTap = { operations.onMediaClick?.invoke(path) },
@@ -218,6 +294,7 @@ fun JournalMediaItem(
                     .padding(horizontal = 8.dp)
             )
         }
+
 
         if (showMenu && enableContextMenu) {
             Box(

@@ -156,7 +156,8 @@ class SettingsVM(
             autoBackupPrefs.getIncludeMedia(),
             autoBackupPrefs.getIncludeAudios(),
             autoBackupPrefs.getIncludeSongs(),
-            autoBackupPrefs.getIncludeSettings()
+            autoBackupPrefs.getIncludeSettings(),
+            journalPrefs.isLargeHomeCardsEnabled()
         )
     ) { array ->
         val local = array[0] as SettingsState
@@ -199,6 +200,7 @@ class SettingsVM(
             autoBackupIncludeAudios = array[41] as Boolean,
             autoBackupIncludeSongs = array[42] as Boolean,
             autoBackupIncludeSettings = array[43] as Boolean,
+            isLargeHomeCardsEnabled = array[44] as Boolean,
 
             appTheme = local.appTheme.copy(
                 seedColor = array[1] as Int,
@@ -344,6 +346,7 @@ class SettingsVM(
                 is SettingsAction.OnMapThemeChange -> journalPrefs.setMapTheme(action.theme)
                 is SettingsAction.OnMarkdownToggle -> journalPrefs.setMarkdownEnabled(action.enabled)
                 is SettingsAction.OnAlwaysOpenNewNoteToggle -> journalPrefs.setAlwaysOpenNewNote(action.enabled)
+                is SettingsAction.OnLargeHomeCardsToggle -> journalPrefs.setLargeHomeCardsEnabled(action.enabled)
                 is SettingsAction.OnKeyboardAutocorrectToggle -> journalPrefs.setKeyboardAutocorrectEnabled(action.enabled)
                 is SettingsAction.OnKeyboardCapitalizationToggle -> journalPrefs.setKeyboardCapitalizationEnabled(action.enabled)
                 is SettingsAction.OnEditorLayoutDirectionChange -> journalPrefs.setEditorLayoutDirection(action.direction)

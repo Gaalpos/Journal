@@ -44,6 +44,7 @@ data class SettingsState(
     val mapTheme: MapTheme = MapTheme.APP,
     val isMarkdownEnabled: Boolean = true,
     val alwaysOpenNewNote: Boolean = false,
+    val isLargeHomeCardsEnabled: Boolean = false,
     val isKeyboardAutocorrectEnabled: Boolean = true,
     val isKeyboardCapitalizationEnabled: Boolean = true,
     val editorLayoutDirection: EditorLayoutDirection = EditorLayoutDirection.AUTO,

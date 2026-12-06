@@ -46,6 +46,7 @@ class JournalPreferencesImpl(
         val COMPRESS_AUDIO_ENABLED = booleanPreferencesKey("compress_audio_enabled")
         val AUDIO_COMPRESSION_QUALITY = intPreferencesKey("audio_compression_quality")
         val MAP_THEME_ACCENT_ENABLED = booleanPreferencesKey("map_theme_accent_enabled")
+        val LARGE_HOME_CARDS_ENABLED = booleanPreferencesKey("large_home_cards_enabled")
         const val DEFAULT_REMINDER_TIME = "21:14"
     }
 
@@ -311,6 +312,15 @@ class JournalPreferencesImpl(
     override suspend fun setMapThemeAccentEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[MAP_THEME_ACCENT_ENABLED] = enabled
+        }
+    }
+
+    override fun isLargeHomeCardsEnabled(): Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[LARGE_HOME_CARDS_ENABLED] ?: false }
+
+    override suspend fun setLargeHomeCardsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[LARGE_HOME_CARDS_ENABLED] = enabled
         }
     }
 }

@@ -581,4 +581,6 @@
     <string name="move_down">Mover abajo</string>
     <string name="clear_filters">Limpiar filtros</string>
     <string name="vault_no_lock_warning">No hay bloqueo de bóveda configurado</string>
+    <string name="large_home_cards">Tarjetas grandes en inicio</string>
+    <string name="large_home_cards_desc">Muestra todas las entradas con la fecha, etiquetas y fotos, como la más reciente</string>
 </resources>

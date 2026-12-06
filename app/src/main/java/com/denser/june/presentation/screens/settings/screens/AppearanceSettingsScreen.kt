@@ -111,6 +111,14 @@ fun AppearanceSettingsScreen() {
                     }
                 }
 
+                appearanceTiles["LARGE_HOME_CARDS"]?.let { tile ->
+                    item {
+                        SettingSection {
+                            tile.content()
+                        }
+                    }
+                }
+
                 item {
                     Spacer(modifier = Modifier.height(32.dp))
                 }

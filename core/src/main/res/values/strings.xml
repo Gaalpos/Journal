@@ -630,4 +630,6 @@
     <string name="move_down">Move down</string>
     <string name="clear_filters">Clear filters</string>
     <string name="vault_no_lock_warning">No Vault lock set</string>
+    <string name="large_home_cards">Large cards on home</string>
+    <string name="large_home_cards_desc">Show every entry with the date, chips and media, like the most recent one</string>
 </resources>

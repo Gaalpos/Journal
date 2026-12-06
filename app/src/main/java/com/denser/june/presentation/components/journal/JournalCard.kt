@@ -39,6 +39,7 @@ fun JournalCard(
     leadingContent: (@Composable RowScope.() -> Unit)? = null
 ) {
     val displayTitle = rememberJournalDisplayTitle(journal)
+    val titleMaxLines = journalTitleMaxLines(journal)
     val formattedDate = remember(journal.dateTime) { journal.dateTime.toFullDate() }
     var everHighlighted by remember { mutableStateOf(isHighlighted) }
     if (isHighlighted) everHighlighted = true
@@ -120,7 +121,7 @@ fun JournalCard(
                 Text(
                     text = displayTitle,
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
+                    maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -150,9 +151,10 @@ fun HighlightJournalCard(
     onToggleBookmark: (() -> Unit)? = null,
     onJournalClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
-    colors: JournalCardColors = rememberJournalCardColors(journal)
+    colors: JournalCardColors = rememberJournalCardColors(journal),
+    forceLargeLayout: Boolean = false
 ) {
-    if (journal.images.isEmpty()) {
+    if (journal.images.isEmpty() && !forceLargeLayout) {
         JournalCard(
             journal = journal,
             modifier = modifier,
@@ -171,6 +173,7 @@ fun HighlightJournalCard(
             journal.images.reversed().take(3)
         }
         val displayTitle = rememberJournalDisplayTitle(journal)
+        val titleMaxLines = journalTitleMaxLines(journal)
         val dayText = remember(journal.dateTime) { journal.dateTime.toDayOfMonth() }
         val monthText = remember(journal.dateTime) { journal.dateTime.toShortMonth() }
         var everHighlighted by remember { mutableStateOf(isHighlighted) }
@@ -241,7 +244,7 @@ fun HighlightJournalCard(
                             text = displayTitle,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
+                            maxLines = titleMaxLines,
                             overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -260,16 +263,22 @@ fun HighlightJournalCard(
                     Spacer(modifier = Modifier.width(4.dp))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                JournalMosaicCard(
-                    mediaList = displayImages,
-                    enablePlayback = false,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1.7f),
-                    operations = DefaultCardMediaOperations,
-                    roundedCornerShape = RoundedCornerShape(16.dp)
-                )
+                if (displayImages.isNotEmpty()) {
+                    JournalMosaicCard(
+                        mediaList = displayImages,
+                        enablePlayback = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.7f),
+                        operations = DefaultCardMediaOperations,
+                        roundedCornerShape = RoundedCornerShape(16.dp)
+                    )
+                }
             }
         }
     }
 }
+
+// Show a real title in full; only cap the fallback taken from the entry's body text.
+private fun journalTitleMaxLines(journal: Journal): Int =
+    if (journal.title.isNotBlank()) Int.MAX_VALUE else 3

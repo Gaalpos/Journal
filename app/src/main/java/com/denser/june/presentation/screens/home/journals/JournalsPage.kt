@@ -48,6 +48,7 @@ fun JournalsPage(
     val navigator = koinInject<AppNavigator>()
     val timeFormat by viewModel.timeFormat.collectAsStateWithLifecycle()
     val is24Hour = timeFormat == TimeFormat.TWENTY_FOUR_HOUR
+    val largeHomeCards by viewModel.largeHomeCards.collectAsStateWithLifecycle()
 
     val feedState by viewModel.feedUiState.collectAsStateWithLifecycle()
     val isBookmarked by viewModel.isBookmarked.collectAsStateWithLifecycle()
@@ -290,6 +291,7 @@ fun JournalsPage(
                             is24Hour = is24Hour,
                             recentJournalId = recentJournalId,
                             activeJournalId = activeJournalId,
+                            forceLargeCards = largeHomeCards,
                             onToggleBookmark = { id -> viewModel.toggleBookmark(id) },
                             onJournalClick = { journal ->
                                 navigator.navigateTo(Route.Editor(journal.id), isSingleTop = true)

@@ -80,4 +80,7 @@ interface JournalPreferences {
 
     fun isMapThemeAccentEnabled(): Flow<Boolean>
     suspend fun setMapThemeAccentEnabled(enabled: Boolean)
+
+    fun isLargeHomeCardsEnabled(): Flow<Boolean>
+    suspend fun setLargeHomeCardsEnabled(enabled: Boolean)
 }

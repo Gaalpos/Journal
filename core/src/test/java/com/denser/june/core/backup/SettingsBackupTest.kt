@@ -372,6 +372,9 @@ class SettingsBackupTest {
         override suspend fun setMapProviderVerified(provider: MapStyleProvider, verified: Boolean) {}
         override fun alwaysOpenNewNote(): Flow<Boolean> = _alwaysOpenNote
         override suspend fun setAlwaysOpenNewNote(enabled: Boolean) { _alwaysOpenNote.value = enabled }
+        private val _largeHomeCards = MutableStateFlow(false)
+        override fun isLargeHomeCardsEnabled(): Flow<Boolean> = _largeHomeCards
+        override suspend fun setLargeHomeCardsEnabled(enabled: Boolean) { _largeHomeCards.value = enabled }
         override fun isKeyboardAutocorrectEnabled(): Flow<Boolean> = _autocorrect
         override suspend fun setKeyboardAutocorrectEnabled(enabled: Boolean) { _autocorrect.value = enabled }
         override fun isKeyboardCapitalizationEnabled(): Flow<Boolean> = _capitalization

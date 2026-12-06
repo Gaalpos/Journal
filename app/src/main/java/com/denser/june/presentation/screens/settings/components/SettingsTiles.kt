@@ -196,6 +196,14 @@ object SettingsTileRegistry {
                 content = { LanguageTile() }
             ),
             SettingTile(
+                key = "LARGE_HOME_CARDS",
+                title = stringResource(R.string.large_home_cards),
+                subtitle = { context, _ -> context.getString(R.string.large_home_cards_desc) },
+                category = "Appearance",
+                keywords = listOf("large", "card", "cards", "home", "list", "layout", "media", "photo", "recent", "entries"),
+                content = { LargeHomeCardsTile() }
+            ),
+            SettingTile(
                 key = "FORCE_LTR_APP_LAYOUT",
                 title = stringResource(R.string.force_ltr_layout),
                 subtitle = { _, _ -> null },

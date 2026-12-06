@@ -72,6 +72,13 @@ class JournalsVM(
             initialValue = TimeFormat.TWELVE_HOUR
         )
 
+    val largeHomeCards: StateFlow<Boolean> = journalPrefs.isLargeHomeCardsEnabled()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     val feedUiState: StateFlow<JournalsFeedUiState> = combine(
         listOf(

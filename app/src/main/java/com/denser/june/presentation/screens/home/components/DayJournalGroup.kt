@@ -16,6 +16,7 @@ fun LazyListScope.dayJournalGroup(
     recentJournalId: String? = null,
     activeJournalId: String? = null,
     allowMediaHighlight: Boolean = false,
+    forceLargeCards: Boolean = false,
     actionIcon: Int? = null,
     onActionClick: ((Journal) -> Unit)? = null,
     onToggleBookmark: ((String) -> Unit)? = null,
@@ -28,7 +29,7 @@ fun LazyListScope.dayJournalGroup(
         items = journals,
         key = { _, journal -> journal.id },
         contentType = { _, journal ->
-            if (journal.id == recentJournalId || allowMediaHighlight) {
+            if (journal.id == recentJournalId || allowMediaHighlight || forceLargeCards) {
                 "highlight_journal"
             } else {
                 "journal"
@@ -40,7 +41,7 @@ fun LazyListScope.dayJournalGroup(
             totalCount = totalCount
         )
 
-        val isHighlight = journal.id == recentJournalId || allowMediaHighlight
+        val isHighlight = journal.id == recentJournalId || allowMediaHighlight || forceLargeCards
         val isActive = activeJournalId != null && journal.id == activeJournalId
         val isLast = index == totalCount - 1
         val itemModifier = modifier
@@ -59,6 +60,7 @@ fun LazyListScope.dayJournalGroup(
                 onToggleBookmark = onToggleBookmark?.let { { it(journal.id) } },
                 onJournalClick = onJournalClick?.let { { it(journal) } },
                 onLongClick = { onLongClick(journal) },
+                forceLargeLayout = forceLargeCards,
                 modifier = itemModifier
             )
         } else {

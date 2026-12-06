@@ -11,30 +11,7 @@
 </p>
 
 <p align="center">
-    <a href="https://github.com/DenserMeerkat/June/releases/latest">
-        <img src="https://img.shields.io/github/v/release/DenserMeerkat/June?include_prereleases&logo=github&style=for-the-badge&color=red&label=Latest" alt="Release">
-    </a>
-    <a href="https://github.com/DenserMeerkat/June/releases">
-        <img src="https://img.shields.io/github/downloads/DenserMeerkat/June/total?logo=github&style=for-the-badge" alt="Total Downloads">
-    </a>
-    <a href="https://github.com/DenserMeerkat/June/releases">
-        <img src="https://img.shields.io/github/license/DenserMeerkat/June?style=for-the-badge&color=blue" alt="License">
-    </a>
-    <a href="https://hosted.weblate.org/engage/june/">
-        <img src="https://img.shields.io/weblate/progress/june?logo=weblate&style=for-the-badge&color=2ecba9" alt="Translation status">
-    </a>
-</p>
-
-<p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.denser.june.play">
-    <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="70" alt="Get it on Google Play">
-  </a>
-  <a href="https://f-droid.org/packages/com.denser.june/">
-    <img src="https://f-droid.org/badge/get-it-on.svg" height="70" alt="Get it on F-Droid">
-  </a>
-  <a href="https://github.com/DenserMeerkat/June/releases/latest">
-    <img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="70" alt="Get it on GitHub">
-  </a>
+  Original project: <a href="https://github.com/DenserMeerkat/June">DenserMeerkat/June</a>
 </p>
 
 <p align="center">

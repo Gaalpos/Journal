@@ -66,6 +66,8 @@ val coreModule = module {
     single { get<DatabaseFactory>().createJournalDatabase().build() }
     single { get<JournalDatabase>().journalDao() }
     single { get<JournalDatabase>().songLibraryDao() }
+    single { get<JournalDatabase>().moodDao() }
+    single { com.denser.june.core.data.repository.MoodRepository(get()) }
 
     singleOf(::SyncGate)
     singleOf(::ExportImpl).bind<ExportRepo>()

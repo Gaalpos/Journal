@@ -53,6 +53,8 @@ private fun rememberHomeFabConfig(
     val (containerColor, contentColor, badgeColor) = if (activeTagCategory != null) {
         val spec = TagUiUtils.getCategoryUiSpec(activeTagCategory)
         Triple(spec.containerColor, contentColorFor(spec.containerColor), spec.color)
+    } else if (currentTab == HomeTab.Mood) {
+        Triple(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
     } else {
         Triple(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Color.Transparent)
     }
@@ -61,7 +63,7 @@ private fun rememberHomeFabConfig(
         TagCategory.Spaces -> R.drawable.view_cozy_24px_fill
         TagCategory.People -> R.drawable.person_24px_fill
         TagCategory.Topics -> R.drawable.cards_stack_24px_fill
-        null -> null
+        null -> if (currentTab == HomeTab.Mood) R.drawable.mood_24px_fill else null
     }
 
     val contentDescription = when {
@@ -75,6 +77,7 @@ private fun rememberHomeFabConfig(
             }
         }
         currentTab == HomeTab.Tags -> "New entry in ${selectedCategory.label}"
+        currentTab == HomeTab.Mood -> stringResource(R.string.mood_check_in)
         else -> stringResource(R.string.new_journal)
     }
 

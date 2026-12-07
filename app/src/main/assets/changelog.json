@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2.2.7",
+    "changes": [
+      "New Mood tab: check in on how you feel right now or recap your day.",
+      "Pick your emotions and what is behind them (work, family, sport and more).",
+      "See your last 7 days, most felt emotions and what lifts you up or weighs on you."
+    ]
+  },
+  {
     "version": "v2.2.6",
     "changes": [
       "Home cards show the people tagged in an entry.",

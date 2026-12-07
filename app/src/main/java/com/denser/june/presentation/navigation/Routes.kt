@@ -48,6 +48,10 @@ sealed interface Route : NavKey {
         val dateTime: Long? = null
     ) : Route, HomeSplitEntry
 
+    /** An emotional check-in: new ([kind] is a MoodKind name) or, with [checkInId], an edit. */
+    @Serializable
+    data class MoodCheckIn(val kind: String = "Moment", val checkInId: String? = null) : Route
+
     /** All entries with a location, on one map. */
     @Serializable
     data object JournalMap : Route

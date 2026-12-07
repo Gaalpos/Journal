@@ -8,6 +8,9 @@ import com.denser.june.presentation.screens.editor.*
 import com.denser.june.presentation.screens.editor.screens.*
 import com.denser.june.presentation.screens.home.HomeScreen
 import com.denser.june.presentation.screens.map.JournalMapScreen
+import com.denser.june.presentation.screens.mood.MoodCheckInScreen
+import com.denser.june.presentation.screens.mood.MoodCheckInVM
+import org.koin.core.parameter.parametersOf
 import com.denser.june.presentation.screens.settings.SettingsScreen
 import com.denser.june.presentation.screens.settings.screens.*
 import com.denser.june.presentation.screens.settings.screens.reminder.ReminderScreen
@@ -67,6 +70,11 @@ internal fun EntryProviderScope<Route>.homeAndEditorEntries(
                 onNavigateBack = { navigator.navigateBack() }
             )
         }
+    }
+
+    entry<Route.MoodCheckIn> { route ->
+        val viewModel = koinViewModel<MoodCheckInVM>(key = route.toString()) { parametersOf(route) }
+        MoodCheckInScreen(viewModel = viewModel)
     }
 
     entry<Route.JournalMap> {

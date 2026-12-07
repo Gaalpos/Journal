@@ -45,6 +45,7 @@ enum class HomeTab(@get:StringRes val labelRes: Int, val iconRes: Int, val fille
     Journals(R.string.journals, R.drawable.home_24px, R.drawable.home_24px_fill),
     Tags(R.string.tags, R.drawable.view_cozy_24px, R.drawable.view_cozy_24px_fill),
     Timeline(R.string.timeline, R.drawable.event_note_24px, R.drawable.event_note_24px_fill),
+    Mood(R.string.mood_tab, R.drawable.mood_24px, R.drawable.mood_24px_fill),
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -109,7 +110,9 @@ fun HomeScreen() {
 
     val onFabClick = {
         val currentTab = HomeTab.entries[pagerState.currentPage]
-        if (isSplitActive && editorSwitchCoordinator?.isActiveEditorPristineBlank() == true) {
+        if (currentTab == HomeTab.Mood) {
+            navigator.navigateTo(Route.MoodCheckIn(), isSingleTop = true)
+        } else if (isSplitActive && editorSwitchCoordinator?.isActiveEditorPristineBlank() == true) {
             if (currentTab == HomeTab.Tags && activeTag != null) {
                 editorSwitchCoordinator.focusNextEditor = true
                 handleFabClick(
@@ -295,6 +298,7 @@ fun HomeScreen() {
                         HomeTab.Timeline -> TimelinePage(
                             isSelected = pagerState.currentPage == HomeTab.Timeline.ordinal
                         )
+                        HomeTab.Mood -> com.denser.june.presentation.screens.mood.MoodPage()
                     }
                 }
             }

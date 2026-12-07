@@ -220,5 +220,26 @@ object DatabaseMigrations {
             )
         }
     }
-}
 
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            AppLogger.d(
+                AppLogger.Category.DATABASE,
+                "DatabaseMigrations",
+                "Running database migration from version 7 to 8..."
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `mood_checkins` (`id` TEXT NOT NULL, `dateTime` INTEGER NOT NULL, " +
+                    "`kind` TEXT NOT NULL, `valence` INTEGER NOT NULL, `emotions` TEXT NOT NULL, " +
+                    "`factors` TEXT NOT NULL, `note` TEXT, `createdAt` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_mood_checkins_dateTime` ON `mood_checkins` (`dateTime`)")
+            AppLogger.d(
+                AppLogger.Category.DATABASE,
+                "DatabaseMigrations",
+                "Successfully completed database migration from version 7 to 8."
+            )
+        }
+    }
+}

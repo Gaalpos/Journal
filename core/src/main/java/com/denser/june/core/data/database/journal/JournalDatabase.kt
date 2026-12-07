@@ -3,6 +3,8 @@ package com.denser.june.core.data.database.journal
 import androidx.room.Database
 import androidx.room.RoomDatabase
 
+import com.denser.june.core.data.database.mood.MoodCheckInEntity
+import com.denser.june.core.data.database.mood.MoodDao
 import com.denser.june.core.data.database.song.SongLibraryDao
 import com.denser.june.core.data.database.song.SongLibraryEntity
 
@@ -12,7 +14,8 @@ import com.denser.june.core.data.database.song.SongLibraryEntity
         TagEntity::class,
         JournalTagCrossRef::class,
         DeletedJournalTombstone::class,
-        SongLibraryEntity::class
+        SongLibraryEntity::class,
+        MoodCheckInEntity::class
     ],
     version = JournalDatabase.VERSION,
     exportSchema = true
@@ -20,9 +23,10 @@ import com.denser.june.core.data.database.song.SongLibraryEntity
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun journalDao(): JournalDao
     abstract fun songLibraryDao(): SongLibraryDao
+    abstract fun moodDao(): MoodDao
 
     companion object {
-        const val VERSION = 7
+        const val VERSION = 8
         const val DB_NAME = "journal_database"
     }
 }

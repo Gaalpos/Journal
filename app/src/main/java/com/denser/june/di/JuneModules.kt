@@ -2,6 +2,7 @@ package com.denser.june.di
 
 import android.content.Context
 import com.denser.june.presentation.screens.map.JournalMapVM
+import com.denser.june.presentation.screens.mood.MoodVM
 import coil.ImageLoader
 import coil.decode.VideoFrameDecoder
 import coil.disk.DiskCache
@@ -78,6 +79,16 @@ val juneModules = module {
     }
     viewModelOf(::JournalsVM)
     viewModelOf(::JournalMapVM)
+    viewModelOf(::MoodVM)
+    viewModel { params ->
+        val route = params.get<com.denser.june.presentation.navigation.Route.MoodCheckIn>()
+        com.denser.june.presentation.screens.mood.MoodCheckInVM(
+            checkInId = route.checkInId,
+            initialKind = com.denser.june.core.domain.model.MoodKind.entries
+                .firstOrNull { it.name == route.kind } ?: com.denser.june.core.domain.model.MoodKind.Moment,
+            repository = get()
+        )
+    }
     viewModelOf(::TagsVM)
     viewModelOf(::TimelineVM)
     viewModelOf(::BinVM)

@@ -48,7 +48,17 @@ class FossUpdateChecker(
                     val json = JSONObject(bodyString)
                     val latestTag = json.getString("tag_name")
                     val changelog = json.optString("body", "No changelog provided.")
-                    val downloadUrl = json.getString("html_url")
+                    // The APK attached to the release, so the app can install it itself;
+                    // the release page if there is none.
+                    val assets = json.optJSONArray("assets")
+                    val apkUrl = assets?.let { list ->
+                        (0 until list.length())
+                            .map { list.getJSONObject(it) }
+                            .firstOrNull { it.optString("name").endsWith(".apk") }
+                            ?.optString("browser_download_url")
+                            ?.takeIf { it.isNotBlank() }
+                    }
+                    val downloadUrl = apkUrl ?: json.getString("html_url")
 
                     val currentVersion = BuildConfig.VERSION_NAME
 

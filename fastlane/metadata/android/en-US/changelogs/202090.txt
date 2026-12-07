@@ -1,0 +1,2 @@
+- Updates download and install inside the app: no more installing the APK by hand.
+- The app checks for new versions when it opens, at most twice a day.

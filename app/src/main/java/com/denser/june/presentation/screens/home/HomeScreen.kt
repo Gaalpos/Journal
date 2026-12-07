@@ -302,6 +302,7 @@ fun HomeScreen() {
                     }
                 }
             }
+            com.denser.june.presentation.screens.home.components.AutoUpdatePrompt(navigator = navigator)
             AnimatedVisibility(
                 visible = !isSearchActive,
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),

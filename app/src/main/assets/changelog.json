@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.2.9",
+    "changes": [
+      "Updates download and install inside the app: no more installing the APK by hand.",
+      "The app checks for new versions when it opens, at most twice a day."
+    ]
+  },
+  {
     "version": "v2.2.8",
     "changes": [
       "Add a mood to an entry, like a photo or location: how you feel, your emotions and what is behind them.",

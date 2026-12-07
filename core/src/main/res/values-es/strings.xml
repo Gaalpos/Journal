@@ -680,4 +680,15 @@
     <string name="mood_factor_pets">Mascotas</string>
     <string name="add_mood">Añadir estado de ánimo</string>
     <string name="remove_mood">Quitar estado de ánimo</string>
+    <string name="update_available_in_app">Journal la descarga e instala por ti. Android te pedirá confirmación.</string>
+    <string name="update_now">Actualizar</string>
+    <string name="retry">Reintentar</string>
+    <string name="update_downloading">Descargando actualización…</string>
+    <string name="update_downloading_percent">Descargando actualización… %1$d%%</string>
+    <string name="update_allow_installs_desc">Android necesita tu permiso, solo una vez, para que Journal instale sus propias actualizaciones. Pulsa Permitir, activa \"Permitir de esta fuente\" y vuelve.</string>
+    <string name="update_allow">Permitir</string>
+    <string name="update_installing">Confirma la actualización en el aviso de Android. Journal se reiniciará con la nueva versión.</string>
+    <string name="update_install_again">Instalar</string>
+    <string name="update_download_failed">Error al actualizar: %1$s</string>
+    <string name="update_install_failed">No se pudo instalar la actualización: %1$s</string>
 </resources>

@@ -1,0 +1,2 @@
+- Home cards show the people tagged in an entry.
+- New journal map: every entry with a location on one map, opened from the home top bar.

@@ -650,4 +650,10 @@
     <string name="location_name">Place name</string>
     <string name="saved_places">Saved places</string>
     <string name="remove_saved_place">Forget this place</string>
+    <string name="journal_map">Journal map</string>
+    <string name="journal_map_empty">No entries with a location yet. Add one from the editor and it shows up here.</string>
+    <plurals name="journal_map_summary">
+        <item quantity="one">%1$d entry · %2$d places</item>
+        <item quantity="other">%1$d entries · %2$d places</item>
+    </plurals>
 </resources>

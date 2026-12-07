@@ -1,6 +1,7 @@
 package com.denser.june.di
 
 import android.content.Context
+import com.denser.june.presentation.screens.map.JournalMapVM
 import coil.ImageLoader
 import coil.decode.VideoFrameDecoder
 import coil.disk.DiskCache
@@ -76,6 +77,7 @@ val juneModules = module {
         )
     }
     viewModelOf(::JournalsVM)
+    viewModelOf(::JournalMapVM)
     viewModelOf(::TagsVM)
     viewModelOf(::TimelineVM)
     viewModelOf(::BinVM)

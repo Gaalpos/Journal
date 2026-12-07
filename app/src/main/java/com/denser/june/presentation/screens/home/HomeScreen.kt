@@ -246,6 +246,20 @@ fun HomeScreen() {
                                     )
                                 }
                                 Spacer(Modifier.width(4.dp))
+                                JuneTooltip(text = stringResource(R.string.journal_map)) {
+                                    FilledIconButton(
+                                        onClick = { navigator.navigateTo(Route.JournalMap, isSingleTop = true) },
+                                        colors = IconButtonDefaults.filledIconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                        ),
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.map_24px),
+                                            contentDescription = stringResource(R.string.journal_map)
+                                        )
+                                    }
+                                }
                                 JuneTooltip(text = stringResource(R.string.label_settings)) {
                                     FilledIconButton(
                                         onClick = { navigator.navigateTo(Route.Settings, isSingleTop = true) },

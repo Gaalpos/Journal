@@ -597,4 +597,10 @@
     <string name="location_name">Nombre del lugar</string>
     <string name="saved_places">Lugares guardados</string>
     <string name="remove_saved_place">Olvidar este lugar</string>
+    <string name="journal_map">Mapa del diario</string>
+    <string name="journal_map_empty">Aún no hay entradas con ubicación. Añade una desde el editor y aparecerá aquí.</string>
+    <plurals name="journal_map_summary">
+        <item quantity="one">%1$d entrada · %2$d lugares</item>
+        <item quantity="other">%1$d entradas · %2$d lugares</item>
+    </plurals>
 </resources>

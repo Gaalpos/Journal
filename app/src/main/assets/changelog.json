@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.2.6",
+    "changes": [
+      "Home cards show the people tagged in an entry.",
+      "New journal map: every entry with a location on one map, opened from the home top bar."
+    ]
+  },
+  {
     "version": "v2.2.5",
     "changes": [
       "Rename a location to exactly what you want.",

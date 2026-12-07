@@ -20,7 +20,9 @@ import androidx.compose.ui.unit.dp
 import com.denser.june.core.R
 import com.denser.june.core.domain.model.Journal
 import com.denser.june.core.domain.model.JournalLocation
+import com.denser.june.core.domain.model.enums.TagCategory
 import com.denser.june.core.utils.*
+import com.denser.june.presentation.utils.TagUiUtils
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -125,6 +127,11 @@ fun JournalCard(
                     maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface
+                )
+
+                JournalPeoplePill(
+                    tags = journal.tags,
+                    modifier = Modifier.padding(top = 6.dp)
                 )
             }
 
@@ -278,6 +285,10 @@ fun HighlightJournalCard(
                 journal.location?.let { location ->
                     JournalCardLocation(location = location, color = colors.dateColor)
                 }
+                JournalPeoplePill(
+                    tags = journal.tags,
+                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 2.dp)
+                )
             }
         }
     }
@@ -314,6 +325,41 @@ private fun JournalCardLocation(location: JournalLocation, color: Color) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+/** The people tagged in an entry (`@name` tags), in one pill. Nothing if there are none. */
+@Composable
+fun JournalPeoplePill(tags: List<String>, modifier: Modifier = Modifier) {
+    val people = remember(tags) {
+        TagUtils.filterTagsByCategory(tags, TagCategory.People).map(TagUtils::getCleanTagName)
+    }
+    if (people.isEmpty()) return
+    val spec = TagUiUtils.getCategoryUiSpec(TagCategory.People)
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = spec.containerColor,
+        contentColor = spec.color,
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(if (people.size > 1) R.drawable.groups_24px else R.drawable.person_24px),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = people.joinToString(", "),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

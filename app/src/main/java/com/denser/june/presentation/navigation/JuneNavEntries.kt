@@ -7,6 +7,7 @@ import com.denser.june.presentation.components.JuneMediaLightbox
 import com.denser.june.presentation.screens.editor.*
 import com.denser.june.presentation.screens.editor.screens.*
 import com.denser.june.presentation.screens.home.HomeScreen
+import com.denser.june.presentation.screens.map.JournalMapScreen
 import com.denser.june.presentation.screens.settings.SettingsScreen
 import com.denser.june.presentation.screens.settings.screens.*
 import com.denser.june.presentation.screens.settings.screens.reminder.ReminderScreen
@@ -66,6 +67,10 @@ internal fun EntryProviderScope<Route>.homeAndEditorEntries(
                 onNavigateBack = { navigator.navigateBack() }
             )
         }
+    }
+
+    entry<Route.JournalMap> {
+        JournalMapScreen()
     }
 
     entry<Route.MediaViewerRoute>(

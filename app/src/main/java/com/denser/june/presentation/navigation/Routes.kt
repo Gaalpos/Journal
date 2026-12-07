@@ -48,6 +48,10 @@ sealed interface Route : NavKey {
         val dateTime: Long? = null
     ) : Route, HomeSplitEntry
 
+    /** All entries with a location, on one map. */
+    @Serializable
+    data object JournalMap : Route
+
     @Serializable
     data object Bin : Route, TopLevelSettingsEntry
 

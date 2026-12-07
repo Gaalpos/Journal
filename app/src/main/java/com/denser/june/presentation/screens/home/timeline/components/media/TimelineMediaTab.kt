@@ -74,11 +74,16 @@ fun TimelineMediaTab(
                 groupedMedia.forEach { (date, journalsInDate) ->
                     val dayImages = journalsInDate.flatMap { it.images }
 
-                    stickyHeader {
+                    stickyHeader(key = "header_$date", contentType = "header") {
                         MediaDateHeader(dateString = date)
                     }
                     val rows = dayImages.chunked(columns)
-                    items(rows) { rowImages ->
+                    items(
+                        count = rows.size,
+                        key = { "row_${date}_$it" },
+                        contentType = { "media_row" }
+                    ) { rowIndex ->
+                        val rowImages = rows[rowIndex]
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

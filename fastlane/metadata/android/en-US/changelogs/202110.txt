@@ -1,0 +1,3 @@
+- Faster and smoother: the app is now an optimized build, compiled ahead of time on install.
+- Three times smaller download (35 MB instead of 104 MB).
+- Smoother scrolling in the media timeline.

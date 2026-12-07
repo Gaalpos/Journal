@@ -19,8 +19,8 @@ val appNamespace = "com.denser.june"
 val apkNamePrefix = "journal"
 
 // Format: M mm pp b
-val appVersionCode = 202100
-val appVersionName = "2.2.10"
+val appVersionCode = 202110
+val appVersionName = "2.2.11"
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties()
@@ -141,6 +141,11 @@ val revenueCatApiKey = (localProperties["REVENUECAT_API_KEY"] ?: System.getenv("
             resValue("string", "app_name", appName)
             isMinifyEnabled = true
             isShrinkResources = true
+            // Without a release keystore, sign with the debug key: installed builds are signed
+            // with it, so Android accepts the optimized build as an update.
+            if (fossStoreFile.isNullOrEmpty()) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
 
         create("beta") {

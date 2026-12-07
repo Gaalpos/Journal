@@ -1,0 +1,2 @@
+- Rename a location to exactly what you want.
+- Places you use are saved for quick reuse in the location picker.

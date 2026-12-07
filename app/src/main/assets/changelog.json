@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.2.5",
+    "changes": [
+      "Rename a location to exactly what you want.",
+      "Places you use are saved for quick reuse in the location picker."
+    ]
+  },
+  {
     "version": "v2.2.4",
     "changes": [
       "New app icon: an outline open book.",

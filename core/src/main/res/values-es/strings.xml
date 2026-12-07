@@ -593,4 +593,8 @@
     <string name="app_icon_green">Verde</string>
     <string name="app_icon_lavender">Lavanda</string>
     <string name="app_icon_dark">Oscuro</string>
+    <string name="rename_location">Renombrar lugar</string>
+    <string name="location_name">Nombre del lugar</string>
+    <string name="saved_places">Lugares guardados</string>
+    <string name="remove_saved_place">Olvidar este lugar</string>
 </resources>

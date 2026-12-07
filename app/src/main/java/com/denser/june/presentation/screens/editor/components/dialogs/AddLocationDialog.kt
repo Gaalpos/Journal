@@ -17,11 +17,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -183,6 +186,14 @@ fun AddLocationDialog(
 
     val lastFetchedLatLng = remember { mutableStateOf<LatLng?>(null) }
 
+    // A place whose name must not be replaced by reverse geocoding: the journal's own
+    // location, one the user renamed, or a saved place. Used while the map is centred on it.
+    var pinnedLocation by remember {
+        mutableStateOf(existingLocation?.takeIf { it.latitude != 0.0 || it.longitude != 0.0 })
+    }
+    val savedPlaces by remember { SavedPlaces.places(context) }.collectAsStateWithLifecycle()
+    var showRenameDialog by remember { mutableStateOf(false) }
+
     LaunchedEffect(cameraState.position.target, isInternetAllowed) {
         val target = cameraState.position.target
         if (target.latitude == 0.0 && target.longitude == 0.0) return@LaunchedEffect
@@ -192,6 +203,15 @@ fun AddLocationDialog(
 
         if (lastFetched != null && MapProviderUtils.isSameCoordinates(newLatLng.latitude, newLatLng.longitude, lastFetched.latitude, lastFetched.longitude)) {
             return@LaunchedEffect
+        }
+
+        pinnedLocation?.let { pinned ->
+            if (MapProviderUtils.isSameCoordinates(newLatLng.latitude, newLatLng.longitude, pinned.latitude, pinned.longitude)) {
+                currentLocation = pinned
+                lastFetchedLatLng.value = newLatLng
+                isAddressLoading = false
+                return@LaunchedEffect
+            }
         }
 
         isAddressLoading = true
@@ -290,7 +310,32 @@ fun AddLocationDialog(
             } else null
             val onConfirmSelection = {
                 onLocationSelected(currentLocation)
+                SavedPlaces.save(context, currentLocation)
                 onDismiss()
+            }
+            val onRenameSelection: () -> Unit = { showRenameDialog = true }
+            val onSavedPlaceSelected: (JournalLocation) -> Unit = { place ->
+                dismissSearchAndKeyboard()
+                pinnedLocation = place
+                currentLocation = place
+                animateToLocation(LatLng(place.latitude, place.longitude))
+            }
+            val onSavedPlaceRemoved: (JournalLocation) -> Unit = { place ->
+                SavedPlaces.remove(context, place)
+            }
+
+            if (showRenameDialog) {
+                val placeholderNames = setOf(defaultLocationName, networkRestrictedText)
+                RenameLocationDialog(
+                    initialName = currentLocation.name?.takeUnless { it in placeholderNames }.orEmpty(),
+                    onDismiss = { showRenameDialog = false },
+                    onRename = { name ->
+                        val renamed = currentLocation.copy(name = name)
+                        currentLocation = renamed
+                        pinnedLocation = renamed
+                        showRenameDialog = false
+                    }
+                )
             }
             val onRemoveSelection: (() -> Unit)? = if (existingLocation != null) {
                 {
@@ -402,6 +447,16 @@ fun AddLocationDialog(
                                                     onResultClick = onResultSelected
                                                 )
                                             }
+                                        } else if (isInternetAllowed && savedPlaces.isNotEmpty()) {
+                                            SavedPlacesRow(
+                                                places = savedPlaces,
+                                                selected = currentLocation,
+                                                onSelect = onSavedPlaceSelected,
+                                                onRemove = onSavedPlaceRemoved,
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomStart)
+                                                    .padding(bottom = 12.dp)
+                                            )
                                         }
                                     }
 
@@ -424,6 +479,7 @@ fun AddLocationDialog(
                                             onLocationIconClick = onJumpToExisting,
                                             onConfirm = onConfirmSelection,
                                             onRemove = onRemoveSelection,
+                                            onRename = onRenameSelection,
                                             enabled = isInternetAllowed
                                         )
                                     }
@@ -544,6 +600,16 @@ fun AddLocationDialog(
                                     )
                                 }
 
+                                if (isInternetAllowed && savedPlaces.isNotEmpty()) {
+                                    SavedPlacesRow(
+                                        places = savedPlaces,
+                                        selected = currentLocation,
+                                        onSelect = onSavedPlaceSelected,
+                                        onRemove = onSavedPlaceRemoved,
+                                        modifier = Modifier.padding(bottom = 4.dp)
+                                    )
+                                }
+
                                 MapBottomBar(
                                     location = displayLocation,
                                     isLoading = isAddressLoading,
@@ -551,6 +617,7 @@ fun AddLocationDialog(
                                     onLocationIconClick = onJumpToExisting,
                                     onConfirm = onConfirmSelection,
                                     onRemove = onRemoveSelection,
+                                    onRename = onRenameSelection,
                                     enabled = isInternetAllowed
                                 )
                             }
@@ -798,6 +865,7 @@ fun MapBottomBar(
     onLocationIconClick: (() -> Unit)? = null,
     onConfirm: () -> Unit,
     onRemove: (() -> Unit)? = null,
+    onRename: (() -> Unit)? = null,
     enabled: Boolean = true
 ) {
     Surface(
@@ -819,6 +887,7 @@ fun MapBottomBar(
                 onLocationIconClick = onLocationIconClick,
                 onConfirm = onConfirm,
                 onRemove = onRemove,
+                onRename = onRename,
                 enabled = enabled
             )
         }
@@ -834,22 +903,44 @@ private fun ActiveLocationDetailsContent(
     onLocationIconClick: (() -> Unit)? = null,
     onConfirm: () -> Unit,
     onRemove: (() -> Unit)? = null,
+    onRename: (() -> Unit)? = null,
     enabled: Boolean = true
 ) {
+            val canRename = onRename != null && enabled && !isLoading &&
+                (location.latitude != 0.0 || location.longitude != 0.0)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isLoading) stringResource(R.string.locating) else (location.name ?: stringResource(R.string.unknown_place)),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable(
+                            enabled = canRename,
+                            onClickLabel = stringResource(R.string.rename_location),
+                            onClick = { onRename?.invoke() }
+                        )
+                    ) {
+                        Text(
+                            text = if (isLoading) stringResource(R.string.locating) else (location.name ?: stringResource(R.string.unknown_place)),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (canRename) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                painter = painterResource(R.drawable.edit_24px),
+                                contentDescription = stringResource(R.string.rename_location),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
 
                     Text(
                         text = if (isLoading) stringResource(R.string.fetching_address) else (location.address ?: stringResource(R.string.no_address_available)),
@@ -952,6 +1043,121 @@ private fun ActiveLocationDetailsContent(
                     )
                 }
             }
+}
+
+@Composable
+private fun RenameLocationDialog(
+    initialName: String,
+    onDismiss: () -> Unit,
+    onRename: (String) -> Unit,
+) {
+    var name by remember { mutableStateOf(initialName) }
+    val focusRequester = remember { FocusRequester() }
+    val trimmed = name.trim()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rename_location)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.location_name)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (trimmed.isNotEmpty()) onRename(trimmed) }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onRename(trimmed) }, enabled = trimmed.isNotEmpty()) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+}
+
+/** Places used before, as chips: tap to go there, long-press to forget it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SavedPlacesRow(
+    places: List<JournalLocation>,
+    selected: JournalLocation,
+    onSelect: (JournalLocation) -> Unit,
+    onRemove: (JournalLocation) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val savedPlacesLabel = stringResource(R.string.saved_places)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = savedPlacesLabel }
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        places.forEach { place ->
+            var showMenu by remember { mutableStateOf(false) }
+            val isSelected = place.name == selected.name &&
+                MapProviderUtils.isSameCoordinates(place.latitude, place.longitude, selected.latitude, selected.longitude)
+            Box {
+                Surface(
+                    shape = CircleShape,
+                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .combinedClickable(
+                            onClick = { onSelect(place) },
+                            onLongClick = { showMenu = true },
+                            onLongClickLabel = stringResource(R.string.remove_saved_place)
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .height(36.dp)
+                            .padding(start = 10.dp, end = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.location_on_24px),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = place.name.orEmpty(),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 200.dp)
+                        )
+                    }
+                }
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.remove_saved_place)) },
+                        leadingIcon = {
+                            Icon(painterResource(R.drawable.delete_24px), contentDescription = null)
+                        },
+                        onClick = {
+                            showMenu = false
+                            onRemove(place)
+                        }
+                    )
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

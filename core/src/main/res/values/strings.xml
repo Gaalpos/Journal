@@ -646,4 +646,8 @@
     <string name="app_icon_green">Green</string>
     <string name="app_icon_lavender">Lavender</string>
     <string name="app_icon_dark">Dark</string>
+    <string name="rename_location">Rename place</string>
+    <string name="location_name">Place name</string>
+    <string name="saved_places">Saved places</string>
+    <string name="remove_saved_place">Forget this place</string>
 </resources>

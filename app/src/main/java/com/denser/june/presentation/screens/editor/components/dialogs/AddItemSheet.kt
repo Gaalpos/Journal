@@ -31,15 +31,17 @@ fun AddItemSheet(
     onAddPhotoClick: () -> Unit,
     onAddAudioClick: () -> Unit,
     onAddSongClick: () -> Unit,
-    onAddLocationClick: () -> Unit
+    onAddLocationClick: () -> Unit,
+    onAddMoodClick: (() -> Unit)? = null
 ) {
-    val options = remember(onTakePhotoClick, onAddPhotoClick, onAddAudioClick, onAddSongClick, onAddLocationClick) {
-        listOf(
+    val options = remember(onTakePhotoClick, onAddPhotoClick, onAddAudioClick, onAddSongClick, onAddLocationClick, onAddMoodClick) {
+        listOfNotNull(
             AddItemOption(R.drawable.add_a_photo_24px, R.string.take_photo_or_video, onTakePhotoClick),
             AddItemOption(R.drawable.add_photo_alternate_24px, R.string.add_photo_or_video, onAddPhotoClick),
             AddItemOption(R.drawable.mic_24px, R.string.add_or_record_audio, onAddAudioClick),
             AddItemOption(R.drawable.music_note_add_24px, R.string.add_song, onAddSongClick),
-            AddItemOption(R.drawable.add_location_24px, R.string.add_location_and_map, onAddLocationClick)
+            AddItemOption(R.drawable.add_location_24px, R.string.add_location_and_map, onAddLocationClick),
+            onAddMoodClick?.let { AddItemOption(R.drawable.mood_24px, R.string.add_mood, it) }
         )
     }
 

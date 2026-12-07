@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.2.8",
+    "changes": [
+      "Add a mood to an entry, like a photo or location: how you feel, your emotions and what is behind them.",
+      "Home cards show an entry's mood next to the people in it."
+    ]
+  },
+  {
     "version": "v2.2.7",
     "changes": [
       "New Mood tab: check in on how you feel right now or recap your day.",

@@ -13,6 +13,7 @@ data class EditorState(
     val emoji: String? = null,
     val images: List<String> = emptyList(),
     val location: JournalLocation? = null,
+    val mood: JournalMood? = null,
     val songDetails: SongDetails? = null,
     val audios: List<JournalAudio> = emptyList(),
     val tags: List<String> = emptyList(),
@@ -65,6 +66,7 @@ data class EditorState(
                 songDetails != null ||
                 audios.isNotEmpty() ||
                 location != null ||
+                mood != null ||
                 tags.isNotEmpty()
     val isPristineBlank: Boolean
         get() = journalId == null && !isDirty && !hasContent

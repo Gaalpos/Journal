@@ -242,4 +242,20 @@ object DatabaseMigrations {
             )
         }
     }
+
+    val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            AppLogger.d(
+                AppLogger.Category.DATABASE,
+                "DatabaseMigrations",
+                "Running database migration from version 8 to 9..."
+            )
+            db.execSQL("ALTER TABLE `journals` ADD COLUMN `mood` TEXT")
+            AppLogger.d(
+                AppLogger.Category.DATABASE,
+                "DatabaseMigrations",
+                "Successfully completed database migration from version 8 to 9."
+            )
+        }
+    }
 }

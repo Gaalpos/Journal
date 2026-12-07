@@ -7,6 +7,7 @@ import com.denser.june.core.data.database.converters.JournalTypeConverters
 import com.denser.june.core.domain.model.FontVariationConfig
 import com.denser.june.core.domain.model.JournalAudio
 import com.denser.june.core.domain.model.JournalLocation
+import com.denser.june.core.domain.model.JournalMood
 import com.denser.june.core.domain.model.JournalTheme
 import com.denser.june.core.domain.model.SongDetails
 
@@ -36,4 +37,5 @@ data class JournalEntity(
     val deletedAt: Long? = null,
     val syncedAt: Long? = null,
     val cloudId: String? = null,
+    val mood: JournalMood? = null,
 )

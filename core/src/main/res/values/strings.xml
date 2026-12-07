@@ -731,4 +731,6 @@
     <string name="mood_factor_social_media">Social media</string>
     <string name="mood_factor_news">News</string>
     <string name="mood_factor_pets">Pets</string>
+    <string name="add_mood">Add mood</string>
+    <string name="remove_mood">Remove mood</string>
 </resources>

@@ -26,7 +26,8 @@ fun JournalEntity.asDomain(): Journal {
         fontVariation = fontVariation,
         deletedAt = deletedAt,
         syncedAt = syncedAt,
-        cloudId = cloudId
+        cloudId = cloudId,
+        mood = mood
     )
 }
 
@@ -53,7 +54,8 @@ fun Journal.asEntity(): JournalEntity {
         fontVariation = fontVariation,
         deletedAt = deletedAt,
         syncedAt = syncedAt,
-        cloudId = cloudId
+        cloudId = cloudId,
+        mood = mood
     )
 }
 

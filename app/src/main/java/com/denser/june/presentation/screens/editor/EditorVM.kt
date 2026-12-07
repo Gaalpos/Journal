@@ -350,6 +350,8 @@ class EditorVM(
 
             is EditorAction.SetLocation -> updateState { it.copy(location = action.location) }
             is EditorAction.RemoveLocation -> updateState { it.copy(location = null) }
+            is EditorAction.SetMood -> updateState { it.copy(mood = action.mood) }
+            is EditorAction.RemoveMood -> updateState { it.copy(mood = null) }
 
             is EditorAction.AddAudio -> {
                 sessionCreatedAudioPaths.add(action.audio.path)
@@ -483,6 +485,7 @@ class EditorVM(
                 currentState.tags.isNotEmpty() ||
                 currentState.songDetails != null ||
                 currentState.location != null ||
+                currentState.mood != null ||
                 currentState.font != null ||
                 currentState.fontVariation != null ||
                 currentState.theme != null
@@ -494,6 +497,7 @@ class EditorVM(
                 original.images != currentState.images ||
                 original.audios != currentState.audios ||
                 original.location != currentState.location ||
+                original.mood != currentState.mood ||
                 original.dateTime != currentState.dateTime ||
                 original.songDetails != currentState.songDetails ||
                 currentState.isFontDirty ||
@@ -596,6 +600,7 @@ class EditorVM(
                         images = journal.images,
                         audios = journal.audios,
                         location = journal.location,
+                        mood = journal.mood,
                         songDetails = journal.songDetails,
                         tags = journal.tags,
                         createdAt = journal.createdAt,
@@ -732,6 +737,7 @@ class EditorVM(
                 currentState.audios.isEmpty() &&
                 currentState.songDetails == null &&
                 currentState.location == null &&
+                currentState.mood == null &&
                 currentState.tags.isEmpty()
             ) return
 
@@ -746,6 +752,7 @@ class EditorVM(
                 images = currentState.images,
                 audios = currentState.audios,
                 location = currentState.location,
+                mood = currentState.mood,
                 songDetails = currentState.songDetails,
                 tags = currentState.tags,
                 createdAt = existingJournal?.createdAt ?: currentTime,
@@ -821,6 +828,7 @@ class EditorVM(
                 images = currentState.images,
                 audios = currentState.audios,
                 location = currentState.location,
+                mood = currentState.mood,
                 songDetails = currentState.songDetails,
                 tags = currentState.tags,
                 createdAt = existingJournal?.createdAt ?: currentTime,

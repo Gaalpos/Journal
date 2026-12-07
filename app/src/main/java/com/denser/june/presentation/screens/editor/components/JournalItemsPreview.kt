@@ -68,6 +68,7 @@ sealed interface JournalPreviewItem {
     data class Audios(val audios: List<JournalAudio>) : JournalPreviewItem
     data class Song(val details: SongDetails) : JournalPreviewItem
     data class Map(val location: JournalLocation) : JournalPreviewItem
+    data class Mood(val mood: com.denser.june.core.domain.model.JournalMood) : JournalPreviewItem
 }
 
 typealias MediaOperations = com.denser.june.presentation.components.journal.MediaOperations
@@ -79,6 +80,7 @@ fun JournalItemsPreview(
     audios: List<JournalAudio> = emptyList(),
     songDetails: SongDetails?,
     location: JournalLocation?,
+    mood: com.denser.june.core.domain.model.JournalMood? = null,
     mediaOperations: MediaOperations,
     processingMediaPaths: Set<String> = emptySet(),
     processingAudioIds: Set<String> = emptySet(),
@@ -121,12 +123,13 @@ fun JournalItemsPreview(
         }
     }
 
-    val verticalSlides = remember(mediaPaths, audios, songDetails, location) {
+    val verticalSlides = remember(mediaPaths, audios, songDetails, location, mood) {
         val list = mutableListOf<JournalPreviewItem>()
         if (mediaPaths.isNotEmpty()) list.add(JournalPreviewItem.Images(mediaPaths))
         if (audios.isNotEmpty()) list.add(JournalPreviewItem.Audios(audios))
         if (songDetails != null) list.add(JournalPreviewItem.Song(songDetails))
         if (location != null) list.add(JournalPreviewItem.Map(location))
+        if (mood != null) list.add(JournalPreviewItem.Mood(mood))
         list
     }
 
@@ -204,6 +207,18 @@ fun JournalItemsPreview(
                 if (idx != -1) scope.launch { pagerState.animateScrollToPage(idx) }
                 else if (!readOnly) mediaOperations.onLocationDialogToggle(true)
             }
+        ),
+        ButtonConfig(
+            type = "Mood",
+            iconRes = R.drawable.mood_24px,
+            filledIconRes = R.drawable.mood_24px_fill,
+            isSelected = currentSlide is JournalPreviewItem.Mood,
+            exists = mood != null,
+            onClick = {
+                val idx = verticalSlides.indexOfFirst { it is JournalPreviewItem.Mood }
+                if (idx != -1) scope.launch { pagerState.animateScrollToPage(idx) }
+                else if (!readOnly) mediaOperations.onMoodSheetToggle(true)
+            }
         )
     )
 
@@ -226,6 +241,7 @@ fun JournalItemsPreview(
                         is JournalPreviewItem.Song -> "song_${slide.details.title}_${slide.details.artistName}"
                         is JournalPreviewItem.Map -> "map_${slide.location.latitude}_${slide.location.longitude}"
                         is JournalPreviewItem.Images -> "images"
+                        is JournalPreviewItem.Mood -> "mood"
                         is JournalPreviewItem.Audios -> "audios_${slide.audios.hashCode()}"
                         null -> pageIndex
                     }
@@ -283,6 +299,21 @@ fun JournalItemsPreview(
                                     location = slide.location,
                                     onMapClick = if (!readOnly) { { mediaOperations.onLocationDialogToggle(true) } } else null,
                                     onRemove = if (!readOnly) mediaOperations.onRemoveLocation else null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                        is JournalPreviewItem.Mood -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 16.dp),
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                com.denser.june.presentation.components.journal.JournalMoodItem(
+                                    mood = slide.mood,
+                                    onClick = if (!readOnly) { { mediaOperations.onMoodSheetToggle(true) } } else null,
+                                    onRemove = if (!readOnly) mediaOperations.onRemoveMood else null,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -376,7 +407,7 @@ fun JournalItemsPreview(
             }
         }
 
-        if (mediaPaths.isNotEmpty() || audios.isNotEmpty() || songDetails != null || location != null) {
+        if (mediaPaths.isNotEmpty() || audios.isNotEmpty() || songDetails != null || location != null || mood != null) {
             Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier

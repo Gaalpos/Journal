@@ -241,6 +241,8 @@ fun EditorScreen(
             },
             onRemoveLocation = { if (!isCustomizing) viewModel.onAction(EditorAction.RemoveLocation) },
             onLocationDialogToggle = { if (!isCustomizing) dialogState.showLocationDialog = true },
+            onRemoveMood = { if (!isCustomizing) viewModel.onAction(EditorAction.RemoveMood) },
+            onMoodSheetToggle = { if (!isCustomizing) dialogState.showMoodSheet = true },
             onAudioClick = { initialAudioId ->
                 if (!isCustomizing) navigator.navigateTo(
                     Route.RecordAudio(initialAudioId),
@@ -463,7 +465,7 @@ fun EditorScreen(
                                                 )
                                             )
                                         ) {
-                                            if (state.images.isNotEmpty() || state.audios.isNotEmpty() || state.songDetails != null || state.location != null) {
+                                            if (state.images.isNotEmpty() || state.audios.isNotEmpty() || state.songDetails != null || state.location != null || state.mood != null) {
                                                 Spacer(modifier = Modifier.height(8.dp))
                                                 JournalItemsPreview(
                                                     mediaPaths = state.images,
@@ -471,6 +473,7 @@ fun EditorScreen(
                                                     mediaOperations = mediaOperations,
                                                     songDetails = state.songDetails,
                                                     location = state.location,
+                                                    mood = state.mood,
                                                     processingMediaPaths = state.processingMediaPaths,
                                                     processingAudioIds = state.processingAudioIds,
                                                     readOnly = isCustomizing,

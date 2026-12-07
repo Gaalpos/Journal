@@ -2,6 +2,7 @@ package com.denser.june.core.domain.model
 
 import androidx.annotation.StringRes
 import com.denser.june.core.R
+import kotlinx.serialization.Serializable
 
 /** One emotional check-in: how you feel, which emotions, and what is behind them. */
 data class MoodCheckIn(
@@ -87,4 +88,30 @@ enum class MoodFactor(val emoji: String, @param:StringRes val label: Int) {
     SocialMedia("📱", R.string.mood_factor_social_media),
     News("📰", R.string.mood_factor_news),
     Pets("🐾", R.string.mood_factor_pets),
+}
+
+/**
+ * A mood attached to a journal entry, like its images or location. Emotions and factors
+ * are kept as enum names so unknown ones (from a newer app version) are skipped, not lost
+ * on read.
+ */
+@Serializable
+data class JournalMood(
+    val valence: Int,
+    val emotions: List<String> = emptyList(),
+    val factors: List<String> = emptyList(),
+) {
+    val valenceLevel: MoodValence get() = MoodValence.fromScore(valence)
+    val emotionList: List<Emotion>
+        get() = emotions.mapNotNull { name -> Emotion.entries.firstOrNull { it.name == name } }
+    val factorList: List<MoodFactor>
+        get() = factors.mapNotNull { name -> MoodFactor.entries.firstOrNull { it.name == name } }
+
+    companion object {
+        fun of(valence: MoodValence, emotions: List<Emotion>, factors: List<MoodFactor>) = JournalMood(
+            valence = valence.score,
+            emotions = emotions.map { it.name },
+            factors = factors.map { it.name },
+        )
+    }
 }

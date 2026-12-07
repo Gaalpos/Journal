@@ -42,16 +42,6 @@ fun MoodCheckInScreen(viewModel: MoodCheckInVM) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    // Pleasant emotions first after a good feeling, unpleasant ones first after a bad one.
-    val orderedEmotions = remember(state.valence) {
-        val score = state.valence?.score ?: 0
-        when {
-            score > 0 -> Emotion.entries.sortedByDescending { it.pleasantness }
-            score < 0 -> Emotion.entries.sortedBy { it.pleasantness }
-            else -> Emotion.entries
-        }
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -167,72 +157,17 @@ fun MoodCheckInScreen(viewModel: MoodCheckInVM) {
                 }
             }
 
-            // Overall feeling.
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                SectionTitle(
-                    stringResource(
-                        if (state.kind == MoodKind.Moment) R.string.mood_question_feeling else R.string.mood_question_feeling_day
-                    )
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    MoodValence.entries.forEach { valence ->
-                        ValenceOption(
-                            valence = valence,
-                            isSelected = state.valence == valence,
-                            onClick = { viewModel.setValence(valence) }
-                        )
-                    }
-                }
-                Text(
-                    text = state.valence?.let { stringResource(it.label) } ?: " ",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = state.valence?.let { Color(it.color) } ?: Color.Unspecified,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            // Emotions.
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionTitle(stringResource(R.string.mood_question_emotions))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    orderedEmotions.forEach { emotion ->
-                        EmojiChip(
-                            emoji = emotion.emoji,
-                            label = stringResource(emotion.label),
-                            selected = emotion in state.emotions,
-                            onClick = { viewModel.toggleEmotion(emotion) }
-                        )
-                    }
-                }
-            }
-
-            // What is behind it.
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionTitle(stringResource(R.string.mood_question_factors))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    MoodFactor.entries.forEach { factor ->
-                        EmojiChip(
-                            emoji = factor.emoji,
-                            label = stringResource(factor.label),
-                            selected = factor in state.factors,
-                            onClick = { viewModel.toggleFactor(factor) }
-                        )
-                    }
-                }
-            }
+            MoodPickerSections(
+                valence = state.valence,
+                emotions = state.emotions,
+                factors = state.factors,
+                valenceQuestion = stringResource(
+                    if (state.kind == MoodKind.Moment) R.string.mood_question_feeling else R.string.mood_question_feeling_day
+                ),
+                onValence = viewModel::setValence,
+                onToggleEmotion = viewModel::toggleEmotion,
+                onToggleFactor = viewModel::toggleFactor
+            )
 
             OutlinedTextField(
                 value = state.note,
@@ -272,62 +207,4 @@ fun MoodCheckInScreen(viewModel: MoodCheckInVM) {
             }
         )
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.SemiBold
-    )
-}
-
-@Composable
-private fun ValenceOption(
-    valence: MoodValence,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    val color = Color(valence.color)
-    val container by animateColorAsState(
-        if (isSelected) color.copy(alpha = 0.28f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-        label = "valence_container"
-    )
-    val scale by animateFloatAsState(if (isSelected) 1.12f else 1f, label = "valence_scale")
-    val label = stringResource(valence.label)
-    Surface(
-        shape = CircleShape,
-        color = container,
-        border = if (isSelected) BorderStroke(2.5.dp, color) else null,
-        modifier = Modifier
-            .size(58.dp)
-            .scale(scale)
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            // Merged into the selectable option, so screen readers hear the feeling's name.
-            Text(
-                valence.emoji,
-                fontSize = 28.sp,
-                modifier = Modifier.semantics { contentDescription = label }
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmojiChip(
-    emoji: String,
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        leadingIcon = { Text(emoji, fontSize = 16.sp) },
-        shape = RoundedCornerShape(12.dp)
-    )
 }

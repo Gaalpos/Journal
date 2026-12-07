@@ -129,8 +129,8 @@ fun JournalCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                JournalPeoplePill(
-                    tags = journal.tags,
+                JournalCardPills(
+                    journal = journal,
                     modifier = Modifier.padding(top = 6.dp)
                 )
             }
@@ -285,8 +285,8 @@ fun HighlightJournalCard(
                 journal.location?.let { location ->
                     JournalCardLocation(location = location, color = colors.dateColor)
                 }
-                JournalPeoplePill(
-                    tags = journal.tags,
+                JournalCardPills(
+                    journal = journal,
                     modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 2.dp)
                 )
             }
@@ -325,6 +325,24 @@ private fun JournalCardLocation(location: JournalLocation, color: Color) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+/** The entry's mood and the people in it, wrapping onto a new line when they do not fit. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun JournalCardPills(journal: Journal, modifier: Modifier = Modifier) {
+    val hasPeople = remember(journal.tags) {
+        TagUtils.filterTagsByCategory(journal.tags, TagCategory.People).isNotEmpty()
+    }
+    if (journal.mood == null && !hasPeople) return
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        JournalMoodPill(mood = journal.mood)
+        JournalPeoplePill(tags = journal.tags)
     }
 }
 

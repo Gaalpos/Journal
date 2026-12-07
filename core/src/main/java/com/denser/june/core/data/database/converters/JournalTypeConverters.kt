@@ -4,6 +4,7 @@ import androidx.room.TypeConverter
 import com.denser.june.core.domain.model.FontVariationConfig
 import com.denser.june.core.domain.model.JournalAudio
 import com.denser.june.core.domain.model.JournalLocation
+import com.denser.june.core.domain.model.JournalMood
 import com.denser.june.core.domain.model.JournalTheme
 import com.denser.june.core.domain.model.SongDetails
 import kotlinx.serialization.json.Json
@@ -19,6 +20,16 @@ class JournalTypeConverters {
     @TypeConverter
     fun toSongDetails(value: String?): SongDetails? {
         return value?.let { json.decodeFromString(it) }
+    }
+
+    @TypeConverter
+    fun fromJournalMood(value: JournalMood?): String? {
+        return value?.let { json.encodeToString(it) }
+    }
+
+    @TypeConverter
+    fun toJournalMood(value: String?): JournalMood? {
+        return value?.let { runCatching { json.decodeFromString<JournalMood>(it) }.getOrNull() }
     }
 
     @TypeConverter

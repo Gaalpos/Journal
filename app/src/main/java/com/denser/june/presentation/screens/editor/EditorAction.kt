@@ -62,6 +62,9 @@ sealed interface EditorAction {
     data class SetLocation(val location: JournalLocation) : EditorAction
     data object RemoveLocation : EditorAction
 
+    data class SetMood(val mood: com.denser.june.core.domain.model.JournalMood) : EditorAction
+    data object RemoveMood : EditorAction
+
     data object ToggleBookmark : EditorAction
     data object ToggleLock : EditorAction
     data object ToggleArchive : EditorAction

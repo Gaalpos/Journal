@@ -35,6 +35,7 @@ class EditorDialogState {
     var showEmojiPicker by mutableStateOf(false)
     var showCameraSelectionDialog by mutableStateOf(false)
     var showLocationDialog by mutableStateOf(false)
+    var showMoodSheet by mutableStateOf(false)
     var showTagsDialog by mutableStateOf(false)
     var showPlusSaveDialog by mutableStateOf(false)
     var onPlusSaveExitAfter by mutableStateOf(false)
@@ -286,7 +287,28 @@ fun EditorModals(
             onAddLocationClick = {
                 dialogState.showAddItemSheet = false
                 dialogState.showLocationDialog = true
+            },
+            onAddMoodClick = {
+                dialogState.showAddItemSheet = false
+                dialogState.showMoodSheet = true
             }
+        )
+    }
+
+    if (dialogState.showMoodSheet) {
+        com.denser.june.presentation.screens.mood.JournalMoodSheet(
+            initialMood = editorState.mood,
+            onSave = { mood ->
+                onAction(EditorAction.SetMood(mood))
+                dialogState.showMoodSheet = false
+            },
+            onRemove = if (editorState.mood != null) {
+                {
+                    onAction(EditorAction.RemoveMood)
+                    dialogState.showMoodSheet = false
+                }
+            } else null,
+            onDismiss = { dialogState.showMoodSheet = false }
         )
     }
 
@@ -325,6 +347,7 @@ fun EditorModals(
                 emoji = editorState.emoji,
                 images = editorState.images,
                 location = editorState.location,
+                mood = editorState.mood,
                 songDetails = editorState.songDetails,
                 tags = editorState.tags,
                 createdAt = editorState.createdAt,

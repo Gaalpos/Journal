@@ -1,6 +1,8 @@
 package com.denser.june.core.domain.model
 
 import com.denser.june.core.utils.toHexString
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -31,6 +33,10 @@ data class Journal(
     val deletedAt: Long? = null,
     val syncedAt: Long? = null,
     val cloudId: String? = null,
+    // Left out of the JSON while unset, so entries without a mood keep their content hash.
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val mood: JournalMood? = null,
 ) {
     val isDeleted: Boolean get() = deletedAt != null
     val isSynced: Boolean get() = !isDraft && syncedAt != null && (updatedAt == null || syncedAt >= updatedAt)
@@ -61,7 +67,8 @@ data class Journal(
                this.theme == other.theme &&
                this.font == other.font &&
                this.fontVariation == other.fontVariation &&
-               this.deletedAt == other.deletedAt
+               this.deletedAt == other.deletedAt &&
+               this.mood == other.mood
     }
 
     fun computeContentHash(): String {

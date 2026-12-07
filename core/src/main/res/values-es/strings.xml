@@ -678,4 +678,6 @@
     <string name="mood_factor_social_media">Redes sociales</string>
     <string name="mood_factor_news">Noticias</string>
     <string name="mood_factor_pets">Mascotas</string>
+    <string name="add_mood">Añadir estado de ánimo</string>
+    <string name="remove_mood">Quitar estado de ánimo</string>
 </resources>

@@ -283,7 +283,7 @@ fun HomeScreen() {
                 }
             ) { _ ->
                 HorizontalPager(
-                    userScrollEnabled = false,
+                    userScrollEnabled = !isSearchActive,
                     state = pagerState,
                     beyondViewportPageCount = if (keepTabsAlive) HomeTab.entries.size - 1 else 0,
                     modifier = Modifier.fillMaxSize()

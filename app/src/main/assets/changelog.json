@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.2.10",
+    "changes": [
+      "Swipe left and right to move between the home pages.",
+      "Mood check-in buttons show their full label in every language."
+    ]
+  },
+  {
     "version": "v2.2.9",
     "changes": [
       "Updates download and install inside the app: no more installing the APK by hand.",

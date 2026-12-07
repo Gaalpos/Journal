@@ -1,0 +1,2 @@
+- Swipe left and right to move between the home pages.
+- Mood check-in buttons show their full label in every language.

@@ -19,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -104,6 +105,7 @@ private fun dayLabel(date: LocalDate): String = when (date) {
     else -> date.toFullDate()
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CheckInHeader(onCheckIn: (MoodKind) -> Unit) {
     Surface(
@@ -124,14 +126,19 @@ private fun CheckInHeader(onCheckIn: (MoodKind) -> Unit) {
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
             )
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Side by side when both labels fit, otherwise one per line: labels are never cut.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Button(
                     onClick = { onCheckIn(MoodKind.Moment) },
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(painterResource(R.drawable.schedule_24px), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.mood_kind_moment), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.mood_kind_moment), textAlign = TextAlign.Center)
                 }
                 FilledTonalButton(
                     onClick = { onCheckIn(MoodKind.Day) },
@@ -143,7 +150,7 @@ private fun CheckInHeader(onCheckIn: (MoodKind) -> Unit) {
                 ) {
                     Icon(painterResource(R.drawable.today_24px), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.mood_kind_day), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.mood_kind_day), textAlign = TextAlign.Center)
                 }
             }
         }

@@ -851,4 +851,21 @@
     <string name="mood_options_emotions">Formas de sentirse</string>
     <string name="mood_options_factors">Motivos</string>
     <string name="mood_options_hint">Toca una para cambiar su nombre o emoji. Las ocultas no se ofrecen, pero los registros anteriores las conservan. Consejo: mantén pulsado un chip para editarlo.</string>
+
+    <!-- Escritura guiada -->
+    <string name="prompts_title">Escritura guiada</string>
+    <string name="prompts_random">Pregunta al azar</string>
+    <string name="prompts_another">Otra</string>
+    <string name="prompts_write">Escribir</string>
+    <string name="prompts_topics">Temas</string>
+    <string name="prompts_progress">%1$d de %2$d respondidas</string>
+    <string name="prompts_filter_all">Todas</string>
+    <string name="prompts_filter_open">Sin responder</string>
+    <string name="prompts_filter_done">Respondidas</string>
+    <string name="prompts_open_entry">Abrir entrada</string>
+    <string name="prompts_empty">Aún no hay preguntas aquí</string>
+    <string name="prompt_remove">Quitar pregunta</string>
+    <string name="prompts_widget_name">Pregunta para escribir</string>
+    <string name="prompts_widget_description">Una pregunta al azar. Tócala para escribir sobre ella.</string>
+    <string name="prompts_widget_hint">Toca para escribir</string>
 </resources>

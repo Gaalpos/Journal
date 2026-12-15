@@ -602,12 +602,8 @@ private fun placeLabel(context: android.content.Context, place: MapPlace): Strin
     return if (place.journals.size > 1) "$name · ${place.journals.size}" else name
 }
 
-/** One place: its name (and entry count); several: the busiest one's name and how many more. */
+/** One place: its name (and entry count); several mixed together: just how many places, no name. */
 private fun clusterLabel(context: android.content.Context, cluster: PlaceCluster): String {
     if (!cluster.isGroup) return placeLabel(context, cluster.lead)
-    val lead = cluster.lead.location
-    val name = lead.name?.takeIf { it.isNotBlank() }
-        ?: lead.locality?.takeIf { it.isNotBlank() }
-        ?: context.getString(R.string.pinned_location)
-    return "$name +${cluster.places.size - 1}"
+    return cluster.places.size.toString()
 }

@@ -900,4 +900,21 @@
     <string name="mood_options_emotions">Feelings</string>
     <string name="mood_options_factors">Reasons</string>
     <string name="mood_options_hint">Tap one to change its name or emoji. Hidden ones are not offered, but past moods keep them. Tip: long-press a chip to edit it.</string>
+
+    <!-- Guided writing -->
+    <string name="prompts_title">Guided writing</string>
+    <string name="prompts_random">Random question</string>
+    <string name="prompts_another">Another one</string>
+    <string name="prompts_write">Write</string>
+    <string name="prompts_topics">Topics</string>
+    <string name="prompts_progress">%1$d of %2$d answered</string>
+    <string name="prompts_filter_all">All</string>
+    <string name="prompts_filter_open">Unanswered</string>
+    <string name="prompts_filter_done">Answered</string>
+    <string name="prompts_open_entry">Open entry</string>
+    <string name="prompts_empty">No questions here yet</string>
+    <string name="prompt_remove">Remove question</string>
+    <string name="prompts_widget_name">Question to write about</string>
+    <string name="prompts_widget_description">A random question. Tap it to write about it.</string>
+    <string name="prompts_widget_hint">Tap to write</string>
 </resources>

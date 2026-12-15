@@ -104,6 +104,12 @@ internal fun EntryProviderScope<Route>.homeAndEditorEntries(
     entry<Route.Stats> {
         StatsScreen()
     }
+    entry<Route.Prompts> {
+        com.denser.june.presentation.screens.prompts.PromptsScreen()
+    }
+    entry<Route.PromptTopic> { route ->
+        com.denser.june.presentation.screens.prompts.PromptTopicScreen(topicId = route.topicId)
+    }
 
     entry<Route.MediaViewerRoute>(
         metadata = fadeTransitionMetadata

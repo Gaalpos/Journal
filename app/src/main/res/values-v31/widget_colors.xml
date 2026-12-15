@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_prompt_bg">@android:color/system_accent1_50</color>
+    <color name="widget_prompt_text">@android:color/system_neutral1_900</color>
+    <color name="widget_prompt_secondary">@android:color/system_accent1_700</color>
+    <color name="widget_prompt_chip">@android:color/system_accent1_100</color>
+</resources>

@@ -37,6 +37,10 @@ data class Journal(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val mood: JournalMood? = null,
+    // The guided-writing question this entry answers. Left out of the JSON while unset, as with mood.
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val prompt: String? = null,
 ) {
     val isDeleted: Boolean get() = deletedAt != null
     val isSynced: Boolean get() = !isDraft && syncedAt != null && (updatedAt == null || syncedAt >= updatedAt)
@@ -68,7 +72,8 @@ data class Journal(
                this.font == other.font &&
                this.fontVariation == other.fontVariation &&
                this.deletedAt == other.deletedAt &&
-               this.mood == other.mood
+               this.mood == other.mood &&
+               this.prompt == other.prompt
     }
 
     fun computeContentHash(): String {

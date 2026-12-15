@@ -27,6 +27,8 @@ sealed interface Route : NavKey {
         val initialTitle: String? = null,
         val initialContent: String? = null,
         val initialEmoji: String? = null,
+        /** A guided-writing question to answer in the new entry. */
+        val initialPrompt: String? = null,
         val sessionNonce: Long = 0L,
         val isAutoDocked: Boolean = false
     ) : Route, HomeSplitEntry
@@ -64,6 +66,13 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Stats : Route
+
+    /** Guided writing: topics and a random question. */
+    @Serializable
+    data object Prompts : Route
+
+    @Serializable
+    data class PromptTopic(val topicId: String) : Route
 
     @Serializable
     data object Bin : Route, TopLevelSettingsEntry

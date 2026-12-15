@@ -28,7 +28,8 @@ fun JournalEntity.asDomain(): Journal {
         deletedAt = deletedAt,
         syncedAt = syncedAt,
         cloudId = cloudId,
-        mood = mood
+        mood = mood,
+        prompt = prompt
     )
 }
 
@@ -56,7 +57,8 @@ fun Journal.asEntity(): JournalEntity {
         deletedAt = deletedAt,
         syncedAt = syncedAt,
         cloudId = cloudId,
-        mood = mood
+        mood = mood,
+        prompt = prompt
     )
 }
 

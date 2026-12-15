@@ -1,5 +1,6 @@
 package com.denser.june.di
 
+import com.denser.june.presentation.screens.prompts.PromptsVM
 import android.content.Context
 import com.denser.june.presentation.screens.map.JournalMapVM
 import com.denser.june.presentation.screens.stats.StatsVM
@@ -87,6 +88,7 @@ val juneModules = module {
     viewModelOf(::JournalsVM)
     viewModelOf(::JournalMapVM)
     viewModelOf(::StatsVM)
+    viewModelOf(::PromptsVM)
     viewModelOf(::MoodVM)
     viewModel { params ->
         val route = params.get<com.denser.june.presentation.navigation.Route.MoodCheckIn>()

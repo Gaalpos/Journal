@@ -34,11 +34,13 @@ private data class JournalFrontmatter(
     val tags: List<String> = emptyList(),
     val tag: String? = null,
     val location: JournalLocation? = null,
-    val song: SongDetails? = null
+    val song: SongDetails? = null,
+    val prompt: String? = null
 )
 
 object MarkdownEngine {
     private const val TAG = "MarkdownEngine"
+    private const val PROMPT_PREFIX = "> 💭 "
 
     private val frontmatterRegex = Regex("^---\\s*\\n([\\s\\S]*?)\\n---(?:\\s*\\n)?")
     private val mediaRegex = Regex("(?:!\\[[^\\]]*\\]\\(([^\\)]+)\\)|!\\[\\[([^\\]]+)\\]\\])")
@@ -79,7 +81,8 @@ object MarkdownEngine {
             isArchived = journal.isArchived,
             tags = journal.tags,
             location = journal.location,
-            song = journal.songDetails
+            song = journal.songDetails,
+            prompt = journal.prompt?.ifBlank { null }
         )
         val yamlString = yaml.encodeToString(JournalFrontmatter.serializer(), frontmatter).trim()
 
@@ -107,6 +110,10 @@ object MarkdownEngine {
         }
         if (metaParts.size > 1) {
             sb.append("*").append(metaParts.joinToString(" • ")).append("*\n\n")
+        }
+
+        journal.prompt?.takeIf { it.isNotBlank() }?.let { prompt ->
+            sb.append(PROMPT_PREFIX).append(prompt.replace("\n", " ")).append("\n\n")
         }
 
         var content = journal.content
@@ -217,6 +224,15 @@ object MarkdownEngine {
             content = lines.drop(dropIndex + 1).joinToString("\n").trimStart('\n', ' ')
         }
 
+        // The question line written by toMarkdown; the front matter holds the question itself.
+        var prompt = frontmatter?.prompt?.ifBlank { null }
+        val promptLine = content.lines().firstOrNull { it.isNotBlank() }?.trim()
+        if (promptLine != null && promptLine.startsWith(PROMPT_PREFIX)) {
+            if (prompt == null) prompt = promptLine.removePrefix(PROMPT_PREFIX).trim().ifBlank { null }
+            val dropIndex = content.lines().indexOfFirst { it.trim() == promptLine }
+            content = content.lines().drop(dropIndex + 1).joinToString("\n").trimStart('\n', ' ')
+        }
+
         val images = mediaRegex.findAll(rawBody).mapNotNull { matchResult ->
             (matchResult.groups[1]?.value ?: matchResult.groups[2]?.value)?.trim()?.takeIf { it.isNotBlank() }
         }.distinct().toList()
@@ -264,7 +280,8 @@ object MarkdownEngine {
             dateTime = finalDateTime,
             isBookmarked = frontmatter?.isBookmarked ?: frontmatter?.bookmarked ?: false,
             isArchived = frontmatter?.isArchived ?: frontmatter?.archived ?: false,
-            isDraft = isDraft
+            isDraft = isDraft,
+            prompt = prompt
         )
     }
 

@@ -325,4 +325,31 @@ class MarkdownEngineTest {
             parsed.tags
         )
     }
+
+    @Test
+    fun promptSurvivesRoundTripAndStaysOutOfContent() {
+        val original = Journal(
+            id = "prompt-1",
+            title = "Sunday",
+            content = "We always had paella.",
+            createdAt = 1_700_000_000_000,
+            updatedAt = null,
+            dateTime = 1_700_000_000_000,
+            prompt = "What was an ordinary Sunday like at home?"
+        )
+        val markdown = MarkdownEngine.toMarkdown(original)
+        assertTrue(markdown.contains("> 💭 What was an ordinary Sunday like at home?"))
+
+        val parsed = MarkdownEngine.fromMarkdown(markdown)
+        assertEquals(original.prompt, parsed.prompt)
+        assertEquals("We always had paella.", parsed.content.trim())
+    }
+
+    @Test
+    fun entryWithoutPromptKeepsItsContentHash() {
+        val journal = Journal(id = "x", title = "t", content = "c", createdAt = 1, updatedAt = null, dateTime = 1)
+        assertNull(journal.prompt)
+        assertFalse(journal.computeContentHash().isBlank())
+        assertEquals(journal.computeContentHash(), journal.copy(prompt = null).computeContentHash())
+    }
 }

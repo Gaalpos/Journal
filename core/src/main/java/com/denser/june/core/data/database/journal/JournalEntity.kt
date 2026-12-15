@@ -38,4 +38,5 @@ data class JournalEntity(
     val syncedAt: Long? = null,
     val cloudId: String? = null,
     val mood: JournalMood? = null,
+    val prompt: String? = null,
 )

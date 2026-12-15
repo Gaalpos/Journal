@@ -1,6 +1,7 @@
 package com.denser.june
 
 import android.content.Intent
+import com.denser.june.widget.PromptWidgetProvider
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -54,8 +55,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** A new entry answering the widget's question, when the widget opened the app. */
+    private fun promptRoute(intent: Intent): Route? {
+        if (intent.action != PromptWidgetProvider.ACTION_WRITE) return null
+        val prompt = intent.getStringExtra(PromptWidgetProvider.EXTRA_PROMPT)?.takeIf { it.isNotBlank() } ?: return null
+        intent.removeExtra(PromptWidgetProvider.EXTRA_PROMPT)
+        return Route.Editor(initialPrompt = prompt, sessionNonce = System.nanoTime())
+    }
+
     override fun onStop() {
         super.onStop()
+        // A question answered in the app should not stay on the home-screen widget.
+        PromptWidgetProvider.updateAll(this)
         lockSessionVM.clearAll()
         // Switching the launcher icon closes the app's task, so a new icon chosen in
         // settings is only applied once the app is in the background.
@@ -72,6 +83,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
+        promptRoute(intent)?.let { route ->
+            if (lockSessionVM.isAppUnlocked.value) pendingRoute = route else pendingIntentRoute = route
+            return
+        }
         lifecycleScope.launch {
             val route = externalIntentProcessor.processIntent(intent) ?: return@launch
             if (lockSessionVM.isAppUnlocked.value) {
@@ -107,7 +122,7 @@ class MainActivity : AppCompatActivity() {
                     intent.action == Intent.ACTION_EDIT ||
                     intent.action == Intent.ACTION_SEND
 
-            if (!isExternalIntent) {
+            if (!isExternalIntent && intent.action != PromptWidgetProvider.ACTION_WRITE) {
                 val targetRoute = when {
                     intent.getBooleanExtra("OPEN_NEW_NOTE", false) -> {
                         intent.removeExtra("OPEN_NEW_NOTE")

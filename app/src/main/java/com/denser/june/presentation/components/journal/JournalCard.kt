@@ -139,6 +139,13 @@ fun JournalCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
+                journal.prompt?.takeIf { it.isNotBlank() }?.let { prompt ->
+                    com.denser.june.presentation.screens.prompts.PromptBanner(
+                        prompt = prompt,
+                        compact = true,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
                 JournalCardPills(
                     journal = journal,
                     modifier = Modifier.padding(top = 6.dp)
@@ -299,6 +306,13 @@ fun HighlightJournalCard(
                 }
                 journal.location?.let { location ->
                     JournalCardLocation(location = location, color = colors.dateColor)
+                }
+                journal.prompt?.takeIf { it.isNotBlank() }?.let { prompt ->
+                    com.denser.june.presentation.screens.prompts.PromptBanner(
+                        prompt = prompt,
+                        compact = true,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
                 }
                 JournalCardPills(
                     journal = journal,

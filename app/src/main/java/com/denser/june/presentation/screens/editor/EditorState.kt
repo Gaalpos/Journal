@@ -14,6 +14,8 @@ data class EditorState(
     val images: List<String> = emptyList(),
     val location: JournalLocation? = null,
     val mood: JournalMood? = null,
+    /** The guided-writing question this entry answers, shown above the title. */
+    val prompt: String? = null,
     val songDetails: SongDetails? = null,
     val audios: List<JournalAudio> = emptyList(),
     val tags: List<String> = emptyList(),

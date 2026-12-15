@@ -154,6 +154,20 @@ fun HomeScreen() {
                                     )
                                 }
                             }
+                            JuneTooltip(text = stringResource(R.string.prompts_title)) {
+                                FilledIconButton(
+                                    onClick = { navigator.navigateTo(Route.Prompts, isSingleTop = true) },
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                    ),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.lightbulb_24px),
+                                        contentDescription = stringResource(R.string.prompts_title)
+                                    )
+                                }
+                            }
                             JuneTooltip(text = stringResource(R.string.stats_title)) {
                                 FilledIconButton(
                                     onClick = { navigator.navigateTo(Route.Stats, isSingleTop = true) },

@@ -1,5 +1,15 @@
 [
   {
+    "version": "v2.4.8",
+    "date": "2026-12-15",
+    "changes": [
+      "Guided writing: 10 topics (family, work, love, friends, future, health, knowing yourself, childhood, gratitude, emotions) with 100 questions each. Open it from the lightbulb on the home screen and tap any question to write about it.",
+      "New home-screen widget with a random question. It changes each day or with the shuffle button, and tapping it opens a new entry that answers it.",
+      "Entries show the question they answer, in the editor and on entry cards. It is kept in backups, cloud sync and Markdown exports.",
+      "On the map, markers that mix several places show only how many there are, without a name."
+    ]
+  },
+  {
     "version": "v2.4.7",
     "date": "2026-12-15",
     "changes": [

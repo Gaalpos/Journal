@@ -520,6 +520,16 @@ fun EditorScreen(
                                                     ?: MaterialTheme.typography.headlineMedium.fontFamily
                                             )
 
+                                        state.prompt?.let { prompt ->
+                                            com.denser.june.presentation.screens.prompts.PromptBanner(
+                                                prompt = prompt,
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                                onRemove = if (isCustomizing) null else {
+                                                    { viewModel.onAction(EditorAction.RemovePrompt) }
+                                                }
+                                            )
+                                        }
+
                                         CompositionLocalProvider(LocalLayoutDirection provides editorDirection) {
                                             TextField(
                                                 value = state.title,

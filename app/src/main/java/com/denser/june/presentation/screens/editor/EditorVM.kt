@@ -69,6 +69,7 @@ class EditorVM(
                 title = initialTitle,
                 content = initialContent,
                 emoji = initialEmoji,
+                prompt = editorRoute?.initialPrompt?.ifBlank { null },
                 dateTime = routeDate ?: getTodayAtMidnight(),
                 tags = editorRoute?.initialTags ?: emptyList(),
                 isDraft = true,
@@ -395,6 +396,7 @@ class EditorVM(
             is EditorAction.RemoveLocation -> updateState { it.copy(location = null) }
             is EditorAction.SetMood -> updateState { it.copy(mood = action.mood) }
             is EditorAction.RemoveMood -> updateState { it.copy(mood = null) }
+            is EditorAction.RemovePrompt -> updateState { it.copy(prompt = null) }
 
             is EditorAction.AddAudio -> {
                 sessionCreatedAudioPaths.add(action.audio.path)
@@ -540,6 +542,7 @@ class EditorVM(
                 original.images != currentState.images ||
                 original.audios != currentState.audios ||
                 original.location != currentState.location ||
+                original.prompt != currentState.prompt ||
                 original.mood != currentState.mood ||
                 original.dateTime != currentState.dateTime ||
                 original.songDetails != currentState.songDetails ||
@@ -644,6 +647,7 @@ class EditorVM(
                         audios = journal.audios,
                         location = journal.location,
                         mood = journal.mood,
+                        prompt = journal.prompt,
                         songDetails = journal.songDetails,
                         tags = journal.tags,
                         createdAt = journal.createdAt,
@@ -796,6 +800,7 @@ class EditorVM(
                 audios = currentState.audios,
                 location = currentState.location,
                 mood = currentState.mood,
+                prompt = currentState.prompt,
                 songDetails = currentState.songDetails,
                 tags = currentState.tags,
                 createdAt = existingJournal?.createdAt ?: currentTime,
@@ -872,6 +877,7 @@ class EditorVM(
                 audios = currentState.audios,
                 location = currentState.location,
                 mood = currentState.mood,
+                prompt = currentState.prompt,
                 songDetails = currentState.songDetails,
                 tags = currentState.tags,
                 createdAt = existingJournal?.createdAt ?: currentTime,

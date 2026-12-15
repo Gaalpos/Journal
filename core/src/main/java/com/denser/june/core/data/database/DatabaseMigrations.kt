@@ -326,4 +326,16 @@ object DatabaseMigrations {
             )
         }
     }
+
+    // Journal: the guided-writing question an entry answers.
+    val MIGRATION_11_12 = object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `journals` ADD COLUMN `prompt` TEXT DEFAULT NULL")
+            AppLogger.d(
+                AppLogger.Category.DATABASE,
+                "DatabaseMigrations",
+                "Successfully completed database migration from version 11 to 12."
+            )
+        }
+    }
 }

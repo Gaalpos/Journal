@@ -73,6 +73,7 @@ sealed interface EditorAction {
 
     data class SetMood(val mood: com.denser.june.core.domain.model.JournalMood) : EditorAction
     data object RemoveMood : EditorAction
+    data object RemovePrompt : EditorAction
 
     data object ToggleBookmark : EditorAction
     data object ToggleLock : EditorAction

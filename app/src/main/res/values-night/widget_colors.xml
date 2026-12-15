@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_prompt_bg">#FF211F26</color>
+    <color name="widget_prompt_text">#FFE6E0E9</color>
+    <color name="widget_prompt_secondary">#FFCCC2DC</color>
+    <color name="widget_prompt_chip">#FF4A4458</color>
+</resources>

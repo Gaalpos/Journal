@@ -85,6 +85,10 @@ interface JournalPreferences {
     fun isLargeHomeCardsEnabled(): Flow<Boolean>
     suspend fun setLargeHomeCardsEnabled(enabled: Boolean)
 
+    /** Show the Spaces / People / Topics selector at the bottom of the Tags page. */
+    fun isTagCategoriesAtBottom(): Flow<Boolean>
+    suspend fun setTagCategoriesAtBottom(enabled: Boolean)
+
     fun binRetention(): Flow<BinRetention>
     suspend fun setBinRetention(retention: BinRetention)
 

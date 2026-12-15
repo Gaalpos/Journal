@@ -214,6 +214,14 @@ object SettingsTileRegistry {
                 content = { LargeHomeCardsTile() }
             ),
             SettingTile(
+                key = "TAG_CATEGORIES_AT_BOTTOM",
+                title = stringResource(R.string.tag_categories_at_bottom),
+                subtitle = { context, _ -> context.getString(R.string.tag_categories_at_bottom_desc) },
+                category = "Appearance",
+                keywords = listOf("tags", "spaces", "people", "topics", "bottom", "tabs", "reach", "one hand"),
+                content = { TagCategoriesAtBottomTile() }
+            ),
+            SettingTile(
                 key = "FORCE_LTR_APP_LAYOUT",
                 title = stringResource(R.string.force_ltr_layout),
                 subtitle = { _, _ -> null },

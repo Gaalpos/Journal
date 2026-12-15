@@ -835,4 +835,6 @@
     <string name="tag_photo_choose">Choose photo</string>
     <string name="tag_photo_change">Change photo</string>
     <string name="tag_photo_remove">Remove photo</string>
+    <string name="tag_categories_at_bottom">Tag categories at the bottom</string>
+    <string name="tag_categories_at_bottom_desc">Show Spaces, People and Topics above the bottom bar, within reach of your thumb</string>
 </resources>

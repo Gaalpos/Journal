@@ -3,14 +3,19 @@ package com.denser.june.presentation.screens.home.tags
 import androidx.lifecycle.*
 import com.denser.june.core.domain.model.Tag
 import com.denser.june.core.domain.model.enums.*
+import com.denser.june.core.domain.preferences.JournalPreferences
 import com.denser.june.core.domain.repository.JournalRepository
 import com.denser.june.core.utils.TagUtils
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class TagsVM(
-    private val repository: JournalRepository
+    private val repository: JournalRepository,
+    journalPrefs: JournalPreferences
 ) : ViewModel() {
+
+    val categoriesAtBottom: StateFlow<Boolean> = journalPrefs.isTagCategoriesAtBottom()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _selectedCategory = MutableStateFlow(TagCategory.Spaces)
     val selectedCategory = _selectedCategory.asStateFlow()

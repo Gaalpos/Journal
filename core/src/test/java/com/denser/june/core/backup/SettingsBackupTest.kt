@@ -410,6 +410,9 @@ class SettingsBackupTest {
         private val _largeHomeCards = MutableStateFlow(false)
         override fun isLargeHomeCardsEnabled(): Flow<Boolean> = _largeHomeCards
         override suspend fun setLargeHomeCardsEnabled(enabled: Boolean) { _largeHomeCards.value = enabled }
+        private val _tagCategoriesAtBottom = MutableStateFlow(false)
+        override fun isTagCategoriesAtBottom(): Flow<Boolean> = _tagCategoriesAtBottom
+        override suspend fun setTagCategoriesAtBottom(enabled: Boolean) { _tagCategoriesAtBottom.value = enabled }
         override fun isKeyboardAutocorrectEnabled(): Flow<Boolean> = _autocorrect
         override suspend fun setKeyboardAutocorrectEnabled(enabled: Boolean) { _autocorrect.value = enabled }
         override fun isKeyboardCapitalizationEnabled(): Flow<Boolean> = _capitalization

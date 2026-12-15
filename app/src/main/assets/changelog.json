@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.4.2",
+    "date": "2026-12-15",
+    "changes": [
+      "New setting to show Spaces, People and Topics at the bottom of the Tags page, within reach of your thumb."
+    ]
+  },
+  {
     "version": "v2.4.1",
     "date": "2026-12-15",
     "changes": [

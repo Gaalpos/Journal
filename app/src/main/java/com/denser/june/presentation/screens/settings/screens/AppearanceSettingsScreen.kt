@@ -119,10 +119,14 @@ fun AppearanceSettingsScreen() {
                     }
                 }
 
-                appearanceTiles["LARGE_HOME_CARDS"]?.let { tile ->
+                val homeLayoutTiles = listOfNotNull(
+                    appearanceTiles["LARGE_HOME_CARDS"],
+                    appearanceTiles["TAG_CATEGORIES_AT_BOTTOM"]
+                )
+                if (homeLayoutTiles.isNotEmpty()) {
                     item {
                         SettingSection {
-                            tile.content()
+                            homeLayoutTiles.forEach { it.content() }
                         }
                     }
                 }

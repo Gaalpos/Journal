@@ -9,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.res.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
@@ -36,6 +38,8 @@ fun TagsPage(
     val tagsForCategory by viewModel.tagsForCategory.collectAsStateWithLifecycle()
 
     val currentCategorySpec = TagUiUtils.getCategoryUiSpec(selectedCategory)
+    val categoriesAtBottom by viewModel.categoriesAtBottom.collectAsStateWithLifecycle()
+    val bottomSelectorSpace = if (categoriesAtBottom) 64.dp else 0.dp
     val layoutClass = LocalJuneLayoutClass.current
 
     var tagToEdit by remember { mutableStateOf<Tag?>(null) }
@@ -52,39 +56,42 @@ fun TagsPage(
         allTags?.map { it.name }?.toSet() ?: emptySet()
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        PrimaryTabRow(
-            selectedTabIndex = selectedCategory.ordinal,
-            containerColor = MaterialTheme.colorScheme.surface,
-            divider = {}
-        ) {
-            TagCategory.entries.forEach { category ->
-                val spec = TagUiUtils.getCategoryUiSpec(category)
-                val isSelected = selectedCategory == category
+        if (!categoriesAtBottom) {
+            PrimaryTabRow(
+                selectedTabIndex = selectedCategory.ordinal,
+                containerColor = MaterialTheme.colorScheme.surface,
+                divider = {}
+            ) {
+                TagCategory.entries.forEach { category ->
+                    val spec = TagUiUtils.getCategoryUiSpec(category)
+                    val isSelected = selectedCategory == category
 
-                Tab(
-                    modifier = Modifier.clip(RoundedCornerShape(20.dp)),
-                    selected = isSelected,
-                    onClick = { viewModel.selectCategory(category) },
-                    icon = {
-                        Icon(
-                            painter = painterResource(if (isSelected) spec.filledIconRes else spec.iconRes),
-                            contentDescription = category.label,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = category.label,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                        )
-                    },
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    Tab(
+                        modifier = Modifier.clip(RoundedCornerShape(20.dp)),
+                        selected = isSelected,
+                        onClick = { viewModel.selectCategory(category) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(if (isSelected) spec.filledIconRes else spec.iconRes),
+                                contentDescription = category.label,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = category.label,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -99,7 +106,7 @@ fun TagsPage(
                 JunePlaceholderPage(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(bottom = UiUtils.BOTTOM_BAR_PADDING),
+                        .padding(bottom = UiUtils.BOTTOM_BAR_PADDING + bottomSelectorSpace),
                     isLoading = true
                 )
             }
@@ -107,7 +114,7 @@ fun TagsPage(
                 JunePlaceholderPage(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(bottom = UiUtils.BOTTOM_BAR_PADDING),
+                        .padding(bottom = UiUtils.BOTTOM_BAR_PADDING + bottomSelectorSpace),
                     icon = currentCategorySpec.iconRes,
                     title = stringResource(R.string.no_tag_category_yet, selectedCategory.label.lowercase()),
                     subtitle = stringResource(currentCategorySpec.descriptionRes)
@@ -125,7 +132,7 @@ fun TagsPage(
                         start = 12.dp,
                         end = 12.dp,
                         top = 12.dp,
-                        bottom = UiUtils.BOTTOM_BAR_PADDING + 24.dp
+                        bottom = UiUtils.BOTTOM_BAR_PADDING + 24.dp + bottomSelectorSpace
                     ),
                     horizontalArrangement = Arrangement.spacedBy(gridGap),
                     verticalArrangement = Arrangement.spacedBy(gridGap)
@@ -155,6 +162,18 @@ fun TagsPage(
                 }
             }
         }
+    }
+
+    if (categoriesAtBottom) {
+        BottomTagCategorySelector(
+            selectedCategory = selectedCategory,
+            onSelect = viewModel::selectCategory,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 86.dp)
+        )
+    }
     }
 
     if (showCreateSheet || tagToEdit != null) {
@@ -325,5 +344,59 @@ private fun TagCardMenuButton(
             onEdit = onEdit,
             onDelete = onDelete
         )
+    }
+}
+
+/** Spaces / People / Topics as a floating pill just above the bottom bar, within thumb reach. */
+@Composable
+private fun BottomTagCategorySelector(
+    selectedCategory: TagCategory,
+    onSelect: (TagCategory) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.padding(horizontal = 16.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = 6.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TagCategory.entries.forEach { category ->
+                val spec = TagUiUtils.getCategoryUiSpec(category)
+                val isSelected = selectedCategory == category
+                val contentColor = if (isSelected) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        .selectable(selected = isSelected, role = androidx.compose.ui.semantics.Role.Tab) { onSelect(category) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(if (isSelected) spec.filledIconRes else spec.iconRes),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = category.label,
+                        color = contentColor,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
     }
 }

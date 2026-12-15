@@ -785,4 +785,6 @@
     <string name="tag_photo_choose">Elegir foto</string>
     <string name="tag_photo_change">Cambiar foto</string>
     <string name="tag_photo_remove">Quitar foto</string>
+    <string name="tag_categories_at_bottom">Categorías de etiquetas abajo</string>
+    <string name="tag_categories_at_bottom_desc">Muestra Espacios, Personas y Temas encima de la barra inferior, al alcance del pulgar</string>
 </resources>

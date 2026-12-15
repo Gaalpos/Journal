@@ -48,6 +48,7 @@ class JournalPreferencesImpl(
         val AUDIO_COMPRESSION_QUALITY = intPreferencesKey("audio_compression_quality")
         val MAP_THEME_ACCENT_ENABLED = booleanPreferencesKey("map_theme_accent_enabled")
         val LARGE_HOME_CARDS_ENABLED = booleanPreferencesKey("large_home_cards_enabled")
+        val TAG_CATEGORIES_AT_BOTTOM = booleanPreferencesKey("tag_categories_at_bottom")
         val BIN_RETENTION = stringPreferencesKey("bin_retention")
         val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
         const val DEFAULT_REMINDER_TIME = "21:14"
@@ -320,6 +321,15 @@ class JournalPreferencesImpl(
 
     override fun isLargeHomeCardsEnabled(): Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[LARGE_HOME_CARDS_ENABLED] ?: false }
+
+    override fun isTagCategoriesAtBottom(): Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[TAG_CATEGORIES_AT_BOTTOM] ?: false }
+
+    override suspend fun setTagCategoriesAtBottom(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[TAG_CATEGORIES_AT_BOTTOM] = enabled
+        }
+    }
 
     override suspend fun setLargeHomeCardsEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->

@@ -1,0 +1,1 @@
+- The question widget can be one row tall, showing just the question and the shuffle button; taller, it adds the topic. The "Tap to write" line is gone.

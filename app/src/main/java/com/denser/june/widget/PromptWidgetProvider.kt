@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.util.SizeF
 import android.widget.RemoteViews
 import androidx.core.content.edit
 import com.denser.june.MainActivity
@@ -30,6 +32,11 @@ class PromptWidgetProvider : AppWidgetProvider(), KoinComponent {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         refresh(context, ids, forceNew = false)
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        // Resized: pick the layout that fits the new height.
+        refresh(context, intArrayOf(id), forceNew = false)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -73,7 +80,7 @@ class PromptWidgetProvider : AppWidgetProvider(), KoinComponent {
                             }
                         }
                     }
-                    manager.updateAppWidget(id, views(context, id, question, topic))
+                    manager.updateAppWidget(id, views(context, manager, id, question, topic))
                 }
             } finally {
                 pending.finish()
@@ -81,10 +88,21 @@ class PromptWidgetProvider : AppWidgetProvider(), KoinComponent {
         }
     }
 
-    private fun views(context: Context, id: Int, question: String?, topic: String?): RemoteViews =
-        RemoteViews(context.packageName, R.layout.widget_prompt).apply {
+    /** One row tall: just the question and the shuffle button; taller: the topic above it too. */
+    private fun views(context: Context, manager: AppWidgetManager, id: Int, question: String?, topic: String?): RemoteViews {
+        val small = layout(context, R.layout.widget_prompt_small, id, question, topic)
+        val full = layout(context, R.layout.widget_prompt, id, question, topic)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return RemoteViews(mapOf(SizeF(110f, 40f) to small, SizeF(110f, TALL_DP) to full))
+        }
+        val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        return if (height in 1 until TALL_DP.toInt()) small else full
+    }
+
+    private fun layout(context: Context, layoutId: Int, id: Int, question: String?, topic: String?): RemoteViews =
+        RemoteViews(context.packageName, layoutId).apply {
             setTextViewText(R.id.widget_prompt_question, question ?: "")
-            setTextViewText(R.id.widget_prompt_topic, topic ?: "💭")
+            if (layoutId == R.layout.widget_prompt) setTextViewText(R.id.widget_prompt_topic, topic ?: "💭")
 
             val write = Intent(context, MainActivity::class.java).apply {
                 action = ACTION_WRITE
@@ -109,6 +127,7 @@ class PromptWidgetProvider : AppWidgetProvider(), KoinComponent {
     companion object {
         const val ACTION_WRITE = "com.denser.june.ACTION_WRITE_PROMPT"
         const val EXTRA_PROMPT = "com.denser.june.EXTRA_PROMPT"
+        private const val TALL_DP = 100f
         private const val ACTION_SHUFFLE = "com.denser.june.ACTION_SHUFFLE_PROMPT"
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

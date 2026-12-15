@@ -44,18 +44,12 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:gravity="center_vertical"
-        android:maxLines="5"
+        android:maxLines="6"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="12sp"
+        android:autoSizeMaxTextSize="18sp"
         android:text="@string/prompts_random"
         android:textColor="@color/widget_prompt_text"
         android:textSize="18sp"
         android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/widget_prompt_hint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="@string/prompts_widget_hint"
-        android:textColor="@color/widget_prompt_secondary"
-        android:textSize="12sp" />
 </LinearLayout>

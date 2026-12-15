@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.4.10",
+    "date": "2026-12-15",
+    "changes": [
+      "The question widget can be one row tall, showing just the question and the shuffle button; taller, it adds the topic. The \"Tap to write\" line is gone."
+    ]
+  },
+  {
     "version": "v2.4.9",
     "date": "2026-12-15",
     "changes": [

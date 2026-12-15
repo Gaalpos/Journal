@@ -867,5 +867,4 @@
     <string name="prompt_remove">Quitar pregunta</string>
     <string name="prompts_widget_name">Pregunta para escribir</string>
     <string name="prompts_widget_description">Una pregunta al azar. Tócala para escribir sobre ella.</string>
-    <string name="prompts_widget_hint">Toca para escribir</string>
 </resources>

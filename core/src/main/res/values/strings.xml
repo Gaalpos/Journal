@@ -916,5 +916,4 @@
     <string name="prompt_remove">Remove question</string>
     <string name="prompts_widget_name">Question to write about</string>
     <string name="prompts_widget_description">A random question. Tap it to write about it.</string>
-    <string name="prompts_widget_hint">Tap to write</string>
 </resources>

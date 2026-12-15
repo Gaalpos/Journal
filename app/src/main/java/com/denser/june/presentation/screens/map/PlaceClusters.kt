@@ -54,5 +54,40 @@ object PlaceClusters {
         return clusters
     }
 
+    /**
+     * Groups as little as possible: starts with only near-identical spots sharing a marker,
+     * and groups more widely only while some marker would have to move further than
+     * [maxShiftPx] from its spot to make room. [sizeOf] is a marker's width and height.
+     */
+    fun clusterToFit(
+        places: List<MapPlace>,
+        toScreen: (MapPlace) -> ScreenPoint,
+        hasPhotos: (MapPlace) -> Boolean,
+        sizeOf: (PlaceCluster) -> Pair<Float, Float>,
+        density: Float,
+        maxShiftPx: Float,
+    ): List<PlaceCluster> {
+        var result = singles(places)
+        for ((halfWidth, height) in STEPS) {
+            result = cluster(places, toScreen, halfWidth * density, height * density, hasPhotos)
+            val targets = MarkerLayout.layout(
+                result.map { c ->
+                    val (w, h) = sizeOf(c)
+                    MarkerLayout.Item(c.key, toScreen(c.lead), w, h)
+                },
+                gap = 6 * density
+            )
+            val worst = result.maxOfOrNull { c ->
+                val a = toScreen(c.lead); val t = targets.getValue(c.key)
+                kotlin.math.hypot(t.x - a.x, t.y - a.y)
+            } ?: 0f
+            if (worst <= maxShiftPx) return result
+        }
+        return result
+    }
+
+    /** Grouping distances to try, in dp (half width across, height up and down). */
+    private val STEPS = listOf(20f to 32f, 36f to 56f, 56f to 88f, 90f to 140f, 150f to 230f, 260f to 400f)
+
     fun singles(places: List<MapPlace>) = places.map { PlaceCluster(it.key, listOf(it)) }
 }

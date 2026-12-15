@@ -1,0 +1,1 @@
+- The map gives each area its own photo marker. Markers that don't fit move aside with a line to their spot, and slide into place as you zoom in. Places only group when there is no room.

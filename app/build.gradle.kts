@@ -19,8 +19,8 @@ val appNamespace = "com.denser.june"
 val apkNamePrefix = "journal"
 
 // Format: M mm pp b
-val appVersionCode = 202120
-val appVersionName = "2.2.12"
+val appVersionCode = 204000
+val appVersionName = "2.4.0"
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties()

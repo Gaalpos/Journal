@@ -62,7 +62,9 @@ interface JournalDao {
             id IN (
                 SELECT ref.id 
                 FROM journal_tag_cross_ref ref 
+                LEFT JOIN tags t ON ref.tagName = t.name
                 WHERE ref.tagName LIKE '%' || :query || '%'
+                   OR t.displayName LIKE '%' || :query || '%'
             ) OR
         (
             (CASE strftime('%m', dateTime / 1000, 'unixepoch')
@@ -91,6 +93,7 @@ interface JournalDao {
         AND (:hasLocation IS NULL OR (:hasLocation = 1 AND location IS NOT NULL) OR (:hasLocation = 0 AND location IS NULL))
         
         AND (:hasSong IS NULL OR (:hasSong = 1 AND songDetails IS NOT NULL) OR (:hasSong = 0 AND songDetails IS NULL))
+        AND (:hasAudio IS NULL OR (:hasAudio = 1 AND audios != '[]') OR (:hasAudio = 0 AND audios = '[]'))
         AND deletedAt IS NULL
         AND isLocked = 0
         ORDER BY dateTime DESC, createdAt DESC
@@ -101,7 +104,8 @@ interface JournalDao {
         isDraft: Boolean? = null,
         hasLocation: Boolean? = null,
         hasSong: Boolean? = null,
-        hasMedia: Boolean? = null
+        hasMedia: Boolean? = null,
+        hasAudio: Boolean? = null
     ): Flow<List<JournalEntity>>
 
     @Transaction
@@ -128,10 +132,99 @@ interface JournalDao {
     suspend fun insertTag(tag: TagEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTag(tag: TagEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTags(tags: List<TagEntity>)
+
+    @Query("""
+        UPDATE tags
+        SET isExplicit = 1,
+            updatedAt = CASE WHEN updatedAt = 0 THEN :updatedAt ELSE updatedAt END
+        WHERE name IN (:names) AND isExplicit = 0
+    """)
+    suspend fun markTagsExplicit(names: List<String>, updatedAt: Long)
+
+    @Query("SELECT COALESCE(MAX(updatedAt), 0) FROM tags WHERE isExplicit = 1")
+    fun observeMaxExplicitTagUpdatedAt(): Flow<Long>
+
+    @Query("SELECT COALESCE(MAX(updatedAt), 0) FROM tags WHERE isExplicit = 1")
+    suspend fun getMaxExplicitTagUpdatedAt(): Long
+
+    @Query("SELECT EXISTS(SELECT 1 FROM deleted_tag_tombstones)")
+    fun observeHasTagTombstones(): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM deleted_tag_tombstones)")
+    suspend fun hasTagTombstones(): Boolean
+
+    @Query("SELECT * FROM tags WHERE name = :name")
+    suspend fun getTagByNameSync(name: String): TagEntity?
+
+    @Query("""
+        SELECT t.name, t.category, t.displayName, t.icon, t.imageFileName, t.shape, t.isExplicit, t.updatedAt,
+               COUNT(j.id) AS entryCount
+        FROM tags t
+        LEFT JOIN journal_tag_cross_ref ref ON t.name = ref.tagName
+        LEFT JOIN journals j ON ref.id = j.id AND j.deletedAt IS NULL AND j.isLocked = 0
+        WHERE t.name = :name
+        GROUP BY t.name
+    """)
+    fun observeTagWithCount(name: String): Flow<TagWithCount?>
+
+    @Query("SELECT * FROM tags")
+    fun observeAllTagEntities(): Flow<List<TagEntity>>
+
+    @Query("""
+        SELECT t.name, t.category, t.displayName, t.icon, t.imageFileName, t.shape, t.isExplicit, t.updatedAt,
+               COUNT(j.id) AS entryCount
+        FROM tags t
+        LEFT JOIN journal_tag_cross_ref ref ON t.name = ref.tagName
+        LEFT JOIN journals j ON ref.id = j.id AND j.deletedAt IS NULL AND j.isLocked = 0
+        GROUP BY t.name
+        HAVING t.isExplicit = 1 OR COUNT(j.id) > 0
+        ORDER BY COUNT(j.id) DESC, MAX(j.dateTime) DESC, t.name ASC
+    """)
+    fun observeVisibleTagsWithCounts(): Flow<List<TagWithCount>>
+
+    @Query("""
+        SELECT t.*
+        FROM tags t
+        LEFT JOIN journal_tag_cross_ref ref ON t.name = ref.tagName
+        LEFT JOIN journals j ON ref.id = j.id AND j.deletedAt IS NULL AND j.isLocked = 0
+        GROUP BY t.name
+        HAVING t.isExplicit = 1 OR COUNT(j.id) > 0
+    """)
+    suspend fun getVisibleTagsSync(): List<TagEntity>
+
+    @Query("SELECT imageFileName FROM tags WHERE imageFileName IS NOT NULL AND imageFileName != ''")
+    suspend fun getAllTagImageFileNamesSync(): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTagTombstone(tombstone: DeletedTagTombstone)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTagTombstones(tombstones: List<DeletedTagTombstone>)
+
+    @Query("SELECT * FROM deleted_tag_tombstones")
+    suspend fun getAllTagTombstones(): List<DeletedTagTombstone>
+
+    @Query("DELETE FROM deleted_tag_tombstones WHERE name = :name")
+    suspend fun deleteTagTombstone(name: String)
+
+    @Query("DELETE FROM deleted_tag_tombstones WHERE name IN (:names)")
+    suspend fun deleteTagTombstones(names: List<String>)
+
+    @Query("DELETE FROM deleted_tag_tombstones")
+    suspend fun deleteAllTagTombstones()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertJournalTagCrossRefs(crossRefs: List<JournalTagCrossRef>)
 
     @Query("DELETE FROM journal_tag_cross_ref WHERE id = :journalId")
     suspend fun deleteTagsForJournal(journalId: String)
+
+    @Query("DELETE FROM journal_tag_cross_ref WHERE id IN (:journalIds)")
+    suspend fun deleteTagsForJournals(journalIds: List<String>)
 
     @Query("DELETE FROM journal_tag_cross_ref WHERE id NOT IN (SELECT id FROM journals)")
     suspend fun deleteOrphanedCrossRefs()
@@ -148,10 +241,11 @@ interface JournalDao {
     @Query("""
         SELECT t.name 
         FROM tags t
-        INNER JOIN journal_tag_cross_ref ref ON t.name = ref.tagName
-        INNER JOIN journals j ON ref.id = j.id
-        WHERE t.name LIKE :query || '%' AND j.deletedAt IS NULL AND j.isLocked = 0
+        LEFT JOIN journal_tag_cross_ref ref ON t.name = ref.tagName
+        LEFT JOIN journals j ON ref.id = j.id AND j.deletedAt IS NULL AND j.isLocked = 0
+        WHERE (t.name LIKE :query || '%' OR t.displayName LIKE '%' || :query || '%')
         GROUP BY t.name
+        HAVING t.isExplicit = 1 OR COUNT(j.id) > 0
         ORDER BY MAX(j.dateTime) DESC, MAX(j.createdAt) DESC, t.name ASC
     """)
     fun getTagSuggestions(query: String): Flow<List<String>>
@@ -159,10 +253,10 @@ interface JournalDao {
     @Query("""
         SELECT t.name 
         FROM tags t
-        INNER JOIN journal_tag_cross_ref ref ON t.name = ref.tagName
-        INNER JOIN journals j ON ref.id = j.id
-        WHERE j.deletedAt IS NULL AND j.isLocked = 0
+        LEFT JOIN journal_tag_cross_ref ref ON t.name = ref.tagName
+        LEFT JOIN journals j ON ref.id = j.id AND j.deletedAt IS NULL AND j.isLocked = 0
         GROUP BY t.name
+        HAVING t.isExplicit = 1 OR COUNT(j.id) > 0
         ORDER BY MAX(j.dateTime) DESC, MAX(j.createdAt) DESC, t.name ASC
     """)
     fun getAllUniqueTags(): Flow<List<String>>
@@ -231,6 +325,12 @@ interface JournalDao {
     @Query("DELETE FROM journals WHERE id = :id")
     suspend fun hardDeleteJournal(id: String)
 
+    @Query("SELECT * FROM journals WHERE id IN (:ids)")
+    suspend fun getJournalsByIdsSync(ids: List<String>): List<JournalEntity>
+
+    @Query("DELETE FROM journals WHERE id IN (:ids)")
+    suspend fun hardDeleteJournals(ids: List<String>)
+
     @Query("UPDATE journals SET deletedAt = :timestamp, updatedAt = :timestamp WHERE deletedAt IS NULL")
     suspend fun softDeleteAllJournals(timestamp: Long)
 
@@ -297,4 +397,16 @@ interface JournalDao {
 data class TagCount(
     val name: String,
     val count: Int
+)
+
+data class TagWithCount(
+    val name: String,
+    val category: String,
+    val displayName: String?,
+    val icon: String?,
+    val imageFileName: String?,
+    val shape: String?,
+    val isExplicit: Boolean,
+    val updatedAt: Long,
+    val entryCount: Int
 )

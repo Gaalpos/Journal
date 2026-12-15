@@ -3,6 +3,8 @@ package com.denser.june.presentation.screens.home.components
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectable
@@ -12,20 +14,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.*
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.denser.june.core.R
 import com.denser.june.core.domain.model.enums.TagCategory
-import com.denser.june.core.utils.TagUtils
 import com.denser.june.presentation.screens.home.HomeTab
-import com.denser.june.presentation.utils.TagUiUtils
-import com.denser.june.presentation.utils.safeHorizontalInsetsPadding
+import com.denser.june.presentation.utils.*
 import kotlinx.coroutines.launch
 
 private data class HomeFabConfig(
@@ -39,19 +37,12 @@ private data class HomeFabConfig(
 @Composable
 private fun rememberHomeFabConfig(
     currentTab: HomeTab,
-    selectedCategory: TagCategory,
-    activeTag: String?
+    selectedCategory: TagCategory
 ): HomeFabConfig {
-    val activeTagCategory = if (currentTab == HomeTab.Tags && activeTag != null) {
-        TagUtils.getCategoryForTag(activeTag)
-    } else if (currentTab == HomeTab.Tags) {
-        selectedCategory
-    } else {
-        null
-    }
+    val activeCategory = if (currentTab == HomeTab.Tags) selectedCategory else null
 
-    val (containerColor, contentColor, badgeColor) = if (activeTagCategory != null) {
-        val spec = TagUiUtils.getCategoryUiSpec(activeTagCategory)
+    val (containerColor, contentColor, badgeColor) = if (activeCategory != null) {
+        val spec = TagUiUtils.getCategoryUiSpec(activeCategory)
         Triple(spec.containerColor, contentColorFor(spec.containerColor), spec.color)
     } else if (currentTab == HomeTab.Mood) {
         Triple(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
@@ -59,7 +50,7 @@ private fun rememberHomeFabConfig(
         Triple(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Color.Transparent)
     }
 
-    val badgeIconRes = when (activeTagCategory) {
+    val badgeIconRes = when (activeCategory) {
         TagCategory.Spaces -> R.drawable.view_cozy_24px_fill
         TagCategory.People -> R.drawable.person_24px_fill
         TagCategory.Topics -> R.drawable.cards_stack_24px_fill
@@ -67,21 +58,12 @@ private fun rememberHomeFabConfig(
     }
 
     val contentDescription = when {
-        currentTab == HomeTab.Tags && activeTag != null -> {
-            val cleanTag = TagUtils.getCleanTagName(activeTag)
-            when (activeTagCategory) {
-                TagCategory.Spaces -> "New entry in $cleanTag"
-                TagCategory.People -> "New entry with @$cleanTag"
-                TagCategory.Topics -> "New entry with #$cleanTag"
-                null -> stringResource(R.string.new_journal)
-            }
-        }
-        currentTab == HomeTab.Tags -> "New entry in ${selectedCategory.label}"
         currentTab == HomeTab.Mood -> stringResource(R.string.mood_check_in)
+        activeCategory != null -> stringResource(R.string.new_param, activeCategory.singularLabel)
         else -> stringResource(R.string.new_journal)
     }
 
-    return remember(activeTagCategory, activeTag, selectedCategory, containerColor, contentColor, badgeColor, badgeIconRes, contentDescription) {
+    return remember(activeCategory, containerColor, contentColor, badgeColor, badgeIconRes, contentDescription) {
         HomeFabConfig(badgeIconRes, badgeColor, containerColor, contentColor, contentDescription)
     }
 }
@@ -91,11 +73,11 @@ private fun rememberHomeFabConfig(
 fun HomeBottomBar(
     pagerState: PagerState,
     selectedCategory: TagCategory,
-    activeTag: String?,
     onFabClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
+    val haptics = rememberJuneHaptics()
     val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
     val boundsTransform = remember {
         BoundsTransform { _, _ -> animationSpec }
@@ -149,6 +131,13 @@ fun HomeBottomBar(
                     ) {
                         HomeTab.entries.forEachIndexed { index, tab ->
                             val isSelected = pagerState.currentPage == index
+                            val tabInteractionSource = remember { MutableInteractionSource() }
+                            val isPressed by tabInteractionSource.collectIsPressedAsState()
+                            val pressScale by animateFloatAsState(
+                                targetValue = if (isPressed) 0.9f else 1f,
+                                animationSpec = tween(durationMillis = 100),
+                                label = "bottom_tab_press_scale"
+                            )
                             Box(
                                 modifier = Modifier.zIndex(if (isSelected) 0f else 1f),
                                 contentAlignment = Alignment.Center,
@@ -162,13 +151,16 @@ fun HomeBottomBar(
                                         .selectable(
                                             selected = isSelected,
                                             onClick = {
-                                                scope.launch {
-                                                    pagerState.animateScrollToPage(index)
+                                                if (!isSelected) {
+                                                    haptics.segmentTick()
+                                                    scope.launch {
+                                                        pagerState.animateScrollToPage(index)
+                                                    }
                                                 }
                                             },
                                             role = Role.Tab,
-                                            indication = null,
-                                            interactionSource = null,
+                                            indication = ripple(),
+                                            interactionSource = tabInteractionSource,
                                         )
                                         .padding(horizontal = 16.dp, vertical = 12.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -184,7 +176,12 @@ fun HomeBottomBar(
                                         Icon(
                                             painter = painterResource(if (isSelected) tab.filledIconRes else tab.iconRes),
                                             contentDescription = stringResource(tab.labelRes),
-                                            modifier = Modifier.size(24.dp),
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .graphicsLayer {
+                                                    scaleX = pressScale
+                                                    scaleY = pressScale
+                                                },
                                         )
                                     }
                                 }
@@ -197,23 +194,21 @@ fun HomeBottomBar(
             HomeFab(
                 currentTab = currentTab,
                 selectedCategory = selectedCategory,
-                activeTag = activeTag,
                 onClick = onFabClick
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HomeFab(
     currentTab: HomeTab,
     selectedCategory: TagCategory,
-    activeTag: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fabConfig = rememberHomeFabConfig(currentTab, selectedCategory, activeTag)
+    val haptics = rememberJuneHaptics()
+    val fabConfig = rememberHomeFabConfig(currentTab, selectedCategory)
 
     val animatedFabContainerColor by animateColorAsState(
         targetValue = fabConfig.containerColor,
@@ -231,7 +226,10 @@ private fun HomeFab(
         contentAlignment = Alignment.Center,
     ) {
         FloatingActionButton(
-            onClick = onClick,
+            onClick = {
+                haptics.confirm()
+                onClick()
+            },
             shape = MaterialTheme.shapes.large,
             containerColor = animatedFabContainerColor,
             contentColor = animatedFabContentColor,

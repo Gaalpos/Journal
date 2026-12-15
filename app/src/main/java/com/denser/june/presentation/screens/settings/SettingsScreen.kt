@@ -26,6 +26,8 @@ import com.denser.june.presentation.navigation.*
 import com.denser.june.presentation.plus.LocalPlusSheetController
 import com.denser.june.presentation.screens.settings.components.*
 import com.denser.june.presentation.screens.settings.components.sheets.*
+import com.denser.june.core.domain.model.enums.BinRetention
+import com.denser.june.presentation.screens.settings.screens.trash.binRetentionNoticeText
 import com.denser.june.presentation.utils.*
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -51,15 +53,12 @@ fun SettingsScreen() {
     var showMapCreditsSheet by remember { mutableStateOf(false) }
     var showFontCreditsSheet by remember { mutableStateOf(false) }
     var showAboutLibrariesSheet by remember { mutableStateOf(false) }
-    var showChangelogSheet by remember { mutableStateOf(false) }
-    var showCheckingUpdatesDialog by remember { mutableStateOf(false) }
+    var showUpdatesChangelogSheet by remember { mutableStateOf(false) }
     var lastVaultClickTime by remember { mutableLongStateOf(0L) }
 
-    val updateChecker = koinInject<UpdateChecker>()
-    var updateInfo by remember { mutableStateOf<Triple<String, String, String>?>(null) }
-    var showNoUpdateDialog by remember { mutableStateOf(false) }
-    var updateErrorMsg by remember { mutableStateOf<String?>(null) }
-    var showInternetDisabledDialog by remember { mutableStateOf(false) }
+    val updateManager = koinInject<UpdateManager>()
+    val hasUpdateAvailable by updateManager.hasUpdateAvailable.collectAsStateWithLifecycle()
+    val runQuickUpdateCheck = rememberQuickUpdateChecker(updateManager)
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val searchableSettings = SettingsTileRegistry.getTiles()
@@ -156,31 +155,17 @@ fun SettingsScreen() {
                 onChangelogClick = {
                     focusManager.clearFocus()
                     keyboardController?.hide()
-                    showChangelogSheet = true
+                    showUpdatesChangelogSheet = true
                 },
                 onCheckForUpdatesClick = {
                     focusManager.clearFocus()
                     keyboardController?.hide()
-                    showCheckingUpdatesDialog = true
-                    updateChecker.checkForUpdates(
-                        context = context,
-                        onUpdateAvailable = { versionName, changelog, downloadUrl ->
-                            showCheckingUpdatesDialog = false
-                            updateInfo = Triple(versionName, changelog, downloadUrl)
-                        },
-                        onNoUpdate = {
-                            showCheckingUpdatesDialog = false
-                            showNoUpdateDialog = true
-                        },
-                        onError = { throwable ->
-                            showCheckingUpdatesDialog = false
-                            if (throwable is InternetDisabledException) {
-                                showInternetDisabledDialog = true
-                            } else {
-                                updateErrorMsg = throwable.message ?: "An unknown error occurred"
-                            }
-                        }
-                    )
+                    runQuickUpdateCheck()
+                },
+                onCheckForUpdatesLongClick = {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                    showUpdatesChangelogSheet = true
                 }
             )
         }
@@ -207,7 +192,7 @@ fun SettingsScreen() {
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.search_24px),
-                                contentDescription = "Search",
+                                contentDescription = stringResource(R.string.search),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
@@ -216,7 +201,7 @@ fun SettingsScreen() {
                                 IconButton(onClick = { searchQuery = "" }) {
                                     Icon(
                                         painter = painterResource(R.drawable.close_24px),
-                                        contentDescription = "Clear search"
+                                        contentDescription = stringResource(R.string.cd_clear_search)
                                     )
                                 }
                             }
@@ -408,6 +393,16 @@ fun SettingsScreen() {
                                                 )
                                             )
                                         },
+                                        trailingContent = if (hasUpdateAvailable) {
+                                            {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.download_24px),
+                                                    contentDescription = stringResource(R.string.update_available),
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                        } else null,
                                         onClick = {
                                             focusManager.clearFocus()
                                             keyboardController?.hide()
@@ -468,7 +463,11 @@ fun SettingsScreen() {
     if (showDeleteDialog) {
         JuneActionSheet(
             title = stringResource(R.string.move_all_to_bin),
-            description = stringResource(R.string.move_all_to_bin_desc),
+            description = if (state.binRetention == BinRetention.THIRTY_DAYS) {
+                stringResource(R.string.move_all_to_bin_desc)
+            } else {
+                binRetentionNoticeText(state.binRetention)
+            },
             confirmText = stringResource(R.string.action_delete),
             confirmButtonText = stringResource(R.string.move_all_to_bin),
             icon = R.drawable.delete_24px,
@@ -512,25 +511,9 @@ fun SettingsScreen() {
         )
     }
 
-    if (showChangelogSheet) {
-        ChangelogBottomSheet(
-            setShowSheet = { showChangelogSheet = it }
+    if (showUpdatesChangelogSheet) {
+        UpdatesChangelogBottomSheet(
+            onDismiss = { showUpdatesChangelogSheet = false }
         )
     }
-
-    UpdateBottomSheet(
-        state = UpdateSheetState(
-            showChecking = showCheckingUpdatesDialog,
-            updateInfo = updateInfo,
-            showNoUpdate = showNoUpdateDialog,
-            errorMsg = updateErrorMsg,
-            showInternetDisabled = showInternetDisabledDialog
-        ),
-        onDismissChecking = { showCheckingUpdatesDialog = false },
-        onDismissUpdateInfo = { updateInfo = null },
-        onDismissNoUpdate = { showNoUpdateDialog = false },
-        onDismissError = { updateErrorMsg = null },
-        onDismissInternetDisabled = { showInternetDisabledDialog = false },
-        navigator = navigator
-    )
 }

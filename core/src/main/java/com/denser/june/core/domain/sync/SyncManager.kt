@@ -1,6 +1,9 @@
 package com.denser.june.core.domain.sync
 
+import com.denser.june.core.domain.trash.BinPurgeManager
 import com.denser.june.core.domain.model.Journal
+import com.denser.june.core.domain.model.enums.BinRetention
+import com.denser.june.core.domain.preferences.JournalPreferences
 import com.denser.june.core.domain.model.SongDetails
 import com.denser.june.core.domain.model.SyncStatusUpdate
 import kotlinx.coroutines.withContext
@@ -28,6 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import com.denser.june.core.data.database.song.SongLibraryDao
 import com.denser.june.core.data.database.song.SongLibraryEntity
 import com.denser.june.core.media.storage.MediaStorageManager
+import com.denser.june.core.media.storage.TagMediaStorage
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.coroutineScope
@@ -113,13 +117,17 @@ class SyncManager(
     private val songLibraryDao: SongLibraryDao,
     private val songMediaDir: File,
     private val audioDir: File = File(songMediaDir.parentFile ?: mediaDir, "audios"),
+    private val tagMediaDir: File = File(songMediaDir.parentFile ?: mediaDir, "tags/images"),
     val syncHashCache: SyncHashCache = SyncHashCache(File(songMediaDir.parentFile ?: mediaDir, "sync")),
     val syncDir: File = File(songMediaDir.parentFile ?: mediaDir, "sync"),
-    val syncGate: SyncGate = SyncGate()
+    val syncGate: SyncGate = SyncGate(),
+    private val journalPrefs: JournalPreferences? = null,
+    private val binPurgeManager: BinPurgeManager? = null
 ) {
     private val songMediaLibraryDir = File(songMediaDir, "library").apply { if (!exists()) mkdirs() }
     private val songMediaArtDir = File(songMediaDir, "art").apply { if (!exists()) mkdirs() }
     private val audioStorageDir = audioDir.apply { if (!exists()) mkdirs() }
+    private val tagImagesStorageDir = tagMediaDir.apply { if (!exists()) mkdirs() }
     companion object {
         const val SYNC_THRESHOLD_MS = 2000L
         const val CURRENT_DATA_REPAIR_VERSION = 4
@@ -181,29 +189,7 @@ class SyncManager(
                 if (!isSyncEnabled) kotlinx.coroutines.flow.flowOf(null)
                 else if (isHeld) kotlinx.coroutines.flow.emptyFlow()
                 else {
-                    combine(
-                        journalRepo.observeHasUnsyncedJournals(SYNC_THRESHOLD_MS),
-                        journalRepo.observeHasTombstones()
-                    ) { hasUnsynced, hasTombstones ->
-                        val isDirty = hasUnsynced || hasTombstones
-                        if (isDirty) {
-                            if (AppLogger.isCategoryEnabled(AppLogger.Category.SYNC)) {
-                                val unsyncedJournals = if (hasUnsynced) journalRepo.getJournalsToSync(SYNC_THRESHOLD_MS) else emptyList()
-                                val tombstones = if (hasTombstones) journalRepo.getAllTombstones() else emptyList()
-                                val sample = unsyncedJournals.take(50).map { "id=${it.id}, title='${it.title}'" }
-                                AppLogger.d(
-                                    AppLogger.Category.SYNC,
-                                    "SyncManager",
-                                    "Sync state evaluated as DIRTY: hasUnsynced=$hasUnsynced (count=${unsyncedJournals.size}, sample=$sample), hasTombstones=$hasTombstones (ids=$tombstones)"
-                                )
-                            }
-                        } else {
-                            if (AppLogger.isCategoryEnabled(AppLogger.Category.SYNC)) {
-                                AppLogger.d(AppLogger.Category.SYNC, "SyncManager", "Sync state evaluated as CLEAN (hasUnsynced=false, hasTombstones=false)")
-                            }
-                        }
-                        isDirty
-                    }
+                    observeHasUnsyncedChanges()
                 }
             }.collect { isDirty ->
                 val current = _status.value
@@ -233,12 +219,7 @@ class SyncManager(
             }.flatMapLatest { (autoSyncReady, isHeld, _) ->
                 if (!autoSyncReady || isHeld) kotlinx.coroutines.flow.flowOf(false)
                 else {
-                    combine(
-                        journalRepo.observeHasUnsyncedJournals(SYNC_THRESHOLD_MS),
-                        journalRepo.observeHasTombstones()
-                    ) { hasUnsynced, hasTombstones ->
-                        hasUnsynced || hasTombstones
-                    }.debounce(10000L)
+                    observeHasUnsyncedChanges().debounce(10000L)
                 }
             }.collect { shouldSync ->
                 if (shouldSync && !_syncActive.get()) {
@@ -258,9 +239,8 @@ class SyncManager(
                     val isSyncEnabled = syncPrefs.getSyncEnabled().first()
                     val isAutoSync = syncPrefs.isAutomaticSyncEnabled().first()
                     if (isSyncEnabled && isAutoSync) {
-                        val hasUnsynced = journalRepo.hasUnsyncedJournals(SYNC_THRESHOLD_MS)
-                        val hasTombstones = journalRepo.hasTombstones()
-                        if (hasUnsynced || hasTombstones) {
+                        val hasDirtyChanges = hasAnyUnsyncedChanges()
+                        if (hasDirtyChanges) {
                             val onlyWifi = syncPrefs.getSyncOnlyOnWifi().first()
                             AppLogger.d(AppLogger.Category.SYNC, "SyncManager", "SyncGate released with pending changes: triggering immediate auto-sync.")
                             syncScheduler.enqueue(onlyWifi)
@@ -269,6 +249,38 @@ class SyncManager(
                 }
             }
         }
+    }
+
+    private fun observeHasUnsyncedChanges(): kotlinx.coroutines.flow.Flow<Boolean> = combine(
+        journalRepo.observeHasUnsyncedJournals(SYNC_THRESHOLD_MS),
+        journalRepo.observeHasTombstones(),
+        journalRepo.observeMaxExplicitTagUpdatedAt(),
+        syncPrefs.getLastTagSyncTime(),
+        journalRepo.observeHasTagTombstones()
+    ) { hasUnsynced, hasTombstones, maxTagUpdatedAt, lastTagSyncTime, hasTagTombstones ->
+        val hasDirtyTags = hasTagTombstones || (maxTagUpdatedAt > lastTagSyncTime)
+        val isDirty = hasUnsynced || hasTombstones || hasDirtyTags
+        if (isDirty) {
+            if (AppLogger.isCategoryEnabled(AppLogger.Category.SYNC)) {
+                AppLogger.d(
+                    AppLogger.Category.SYNC,
+                    "SyncManager",
+                    "Sync state evaluated as DIRTY: hasUnsynced=$hasUnsynced, hasTombstones=$hasTombstones, hasDirtyTags=$hasDirtyTags (maxTagUpdatedAt=$maxTagUpdatedAt, lastTagSyncTime=$lastTagSyncTime, hasTagTombstones=$hasTagTombstones)"
+                )
+            }
+        } else if (AppLogger.isCategoryEnabled(AppLogger.Category.SYNC)) {
+            AppLogger.d(AppLogger.Category.SYNC, "SyncManager", "Sync state evaluated as CLEAN")
+        }
+        isDirty
+    }
+
+    private suspend fun hasAnyUnsyncedChanges(): Boolean {
+        val hasUnsynced = journalRepo.hasUnsyncedJournals(SYNC_THRESHOLD_MS)
+        val hasTombstones = journalRepo.hasTombstones()
+        val hasTagTombstones = journalRepo.hasTagTombstones()
+        val lastTagSyncTime = syncPrefs.getLastTagSyncTime().first()
+        val maxTagUpdatedAt = journalRepo.getMaxExplicitTagUpdatedAt()
+        return hasUnsynced || hasTombstones || hasTagTombstones || (maxTagUpdatedAt > lastTagSyncTime)
     }
 
     private suspend fun repairDoubleConcatenatedImages() {
@@ -499,10 +511,9 @@ class SyncManager(
                 _status.value = SyncStatus.Idle
                 return@launch
             }
-            val hasUnsynced = journalRepo.hasUnsyncedJournals(SYNC_THRESHOLD_MS)
-            val hasTombstones = journalRepo.hasTombstones()
+            val hasDirty = hasAnyUnsyncedChanges()
 
-            _status.value = if (hasUnsynced || hasTombstones) SyncStatus.Dirty else SyncStatus.Idle
+            _status.value = if (hasDirty) SyncStatus.Dirty else SyncStatus.Idle
         }
     }
 
@@ -1035,10 +1046,51 @@ class SyncManager(
             val remoteMedia = provider.listMedia().getOrDefault(emptyList())
             val remoteAudios = provider.listAudios().getOrDefault(emptyList())
             val remoteSongs = provider.listSongMedia().getOrDefault(emptyList())
+            val remoteTagMedia = provider.listTagMedia().getOrDefault(emptyList()).toMutableList()
+            val remoteTagMediaLower = remoteTagMedia.map { it.lowercase() }.toMutableSet()
+
+            val visibleTags = journalRepo.getVisibleTagsSync()
+            visibleTags.mapNotNull { it.imageFileName?.trim()?.takeIf(String::isNotBlank) }
+                .distinct()
+                .forEach { fileName ->
+                    val localFile = File(tagImagesStorageDir, File(fileName).name)
+                    if (localFile.exists() && localFile.length() > 0L && localFile.name.lowercase() !in remoteTagMediaLower) {
+                        provider.uploadTagMedia(localFile).onSuccess {
+                            remoteTagMedia.add(localFile.name)
+                            remoteTagMediaLower.add(localFile.name.lowercase())
+                        }
+                    }
+                }
+
+            val existingRemoteTags = provider.downloadTagsMetadata().getOrNull()
+            val localTagTombstones = journalRepo.getAllTagTombstones()
+            val tombstoneMap = mutableMapOf<String, Long>()
+            existingRemoteTags?.deletedTags?.forEach { t ->
+                tombstoneMap[t.name] = maxOf(tombstoneMap[t.name] ?: 0L, t.deletedAt)
+            }
+            localTagTombstones.forEach { t ->
+                tombstoneMap[t.name] = maxOf(tombstoneMap[t.name] ?: 0L, t.deletedAt)
+            }
+            val mergedDeletedTags = tombstoneMap.entries
+                .sortedByDescending { it.value }
+                .take(500)
+                .map { TagTombstoneRecord(it.key, it.value) }
+            val rebuildTagsPayload = TagsSyncPayload(
+                tags = visibleTags.sortedBy { it.name }.map { it.toSyncRecord() },
+                deletedTags = mergedDeletedTags
+            )
+            if (rebuildTagsPayload.tags.isNotEmpty() || rebuildTagsPayload.deletedTags.isNotEmpty() || existingRemoteTags != null) {
+                provider.uploadTagsMetadata(rebuildTagsPayload).onSuccess {
+                    if (localTagTombstones.isNotEmpty()) {
+                        journalRepo.deleteTagTombstones(localTagTombstones.map { it.name })
+                    }
+                }
+            }
 
             val confirmedCloudMedia = remoteMedia.map { it.lowercase() }.toSet()
             val confirmedCloudAudios = remoteAudios.map { it.lowercase() }.toSet()
             val confirmedCloudSongs = remoteSongs.map { it.lowercase() }.toSet()
+            val confirmedCloudTagMedia = remoteTagMediaLower.toSet()
             val sha256Cache = ConcurrentHashMap<String, String>()
 
             val existingManifest = provider.getManifest().getOrNull()
@@ -1053,11 +1105,15 @@ class SyncManager(
                 confirmedCloudMedia = confirmedCloudMedia,
                 confirmedCloudSongMedia = confirmedCloudSongs,
                 confirmedCloudAudios = confirmedCloudAudios,
+                confirmedCloudTagMedia = confirmedCloudTagMedia,
+                syncedDeletedTags = mergedDeletedTags.map { it.name },
                 sha256Cache = sha256Cache
             )
 
             provider.updateManifest(newManifest).getOrThrow()
-            syncPrefs.setLastSyncTime(System.currentTimeMillis())
+            val now = System.currentTimeMillis()
+            syncPrefs.setLastSyncTime(now)
+            syncPrefs.setLastTagSyncTime(now)
             AppLogger.d(AppLogger.Category.SYNC, "SyncManager", "Successfully rebuilt remote manifest.")
             Result.success(Unit)
         } catch (e: Exception) {
@@ -1244,6 +1300,7 @@ class SyncManager(
             val remoteMediaMeta = remoteManifest?.mediaMetadata ?: emptyMap()
             val remoteSongMediaMeta = remoteManifest?.songMediaMetadata ?: emptyMap()
             val remoteAudioMeta = remoteManifest?.audioMetadata ?: emptyMap()
+            val remoteTagMediaMeta = remoteManifest?.tagMediaMetadata ?: emptyMap()
             AppLogger.d(AppLogger.Category.SYNC, "SyncManager", "Remote manifest fetched (schema ${remoteManifest?.schemaVersion ?: 1}). Deleted IDs: ${remoteDeletedIds.size}, Metadata entries: ${remoteJournalMeta.size}")
 
             if (remoteDeletedIds.isNotEmpty()) {
@@ -1266,6 +1323,18 @@ class SyncManager(
                 )
             }
 
+            // Phase 0: Apply remote tag tombstones & metadata before planning journal uploads so any
+            // journals updated by remote tag deletions are picked up and hashed cleanly in Phase 2.
+            val tagMergeStage = mergeRemoteTagsAndTombstones(provider)
+
+            val rawRemoteStates = remoteMetaList.associate { meta ->
+                val id = meta.name.removeSuffix(".json")
+                id to (meta.name to meta.lastModified)
+            }
+
+            val binRetention = journalPrefs?.binRetention()?.first() ?: BinRetention.THIRTY_DAYS
+            val prePlanPurge = purgeOldBin(provider, binRetention)
+
             val hasUnsynced = journalRepo.hasUnsyncedJournals(SYNC_THRESHOLD_MS)
             val hasTombstones = journalRepo.hasTombstones()
 
@@ -1275,9 +1344,10 @@ class SyncManager(
                 emptyList()
             }
 
-            val remoteStates = remoteMetaList.associate { meta ->
-                val id = meta.name.removeSuffix(".json")
-                id to (meta.name to meta.lastModified)
+            var remoteStates = if (prePlanPurge.purgedIds.isNotEmpty()) {
+                rawRemoteStates.filterKeys { it !in prePlanPurge.purgedIds }
+            } else {
+                rawRemoteStates
             }
 
             var allLocalJournals = journalRepo.getAllJournalsIncludeDeletedSync()
@@ -1302,10 +1372,16 @@ class SyncManager(
             val tombstones = journalRepo.getAllTombstones()
             val tombstoneIds = tombstones.toSet()
 
+            val activeRemoteJournalMeta = if (prePlanPurge.purgedIds.isNotEmpty()) {
+                remoteJournalMeta.filterKeys { it !in prePlanPurge.purgedIds }
+            } else {
+                remoteJournalMeta
+            }
+
             val plan = buildSyncPlan(
                 allLocalJournals = allLocalJournals,
                 remoteStates = remoteStates,
-                remoteJournalMeta = remoteJournalMeta,
+                remoteJournalMeta = activeRemoteJournalMeta,
                 tombstoneIds = tombstoneIds,
                 localsToSync = localsToSync,
                 isFullRevalidation = isFullRevalidation,
@@ -1340,9 +1416,9 @@ class SyncManager(
             }
 
             val pendingSyncStatusUpdates = java.util.concurrent.ConcurrentLinkedQueue<SyncStatusUpdate>()
-            val runningJournalMeta = ConcurrentHashMap<String, JournalSyncMeta>(remoteJournalMeta)
+            val runningJournalMeta = ConcurrentHashMap<String, JournalSyncMeta>(activeRemoteJournalMeta)
             allLocalJournals.forEach { j ->
-                val existing = remoteJournalMeta[j.id]
+                val existing = activeRemoteJournalMeta[j.id]
                 if (existing != null) {
                     runningJournalMeta[j.id] = existing
                 }
@@ -1357,13 +1433,34 @@ class SyncManager(
                 onJournalDownloaded = { localJournalsModified.set(true) }
             )
 
+            val postDownloadPurge = if (localJournalsModified.get()) {
+                purgeOldBin(provider, binRetention).also { result ->
+                    if (result.purgedIds.isNotEmpty()) {
+                        result.purgedIds.forEach { runningJournalMeta.remove(it) }
+                        remoteStates = remoteStates.filterKeys { it !in result.purgedIds }
+                    }
+                }
+            } else {
+                BinPurgeSyncResult()
+            }
+
+            val allPurgedIds = prePlanPurge.purgedIds + postDownloadPurge.purgedIds
+            val allPurgedRemoteIds = (prePlanPurge.purgedRemoteIds + postDownloadPurge.purgedRemoteIds).distinct()
+
+            if (allPurgedIds.isNotEmpty()) {
+                runCatching { binPurgeManager?.cleanupOrphanedLocalStorage() }
+                    .onFailure {
+                        AppLogger.w(AppLogger.Category.SYNC, "SyncManager", "Local storage cleanup after bin purge failed: ${it.message}")
+                    }
+            }
+
             // Phase 2: Uploads & Checkpoints
             executeJournalUploads(
                 provider = provider,
                 toUpload = toUpload,
                 limiter = adaptiveLimiter,
                 tracker = tracker,
-                remoteJournalMeta = remoteJournalMeta,
+                remoteJournalMeta = activeRemoteJournalMeta,
                 runningJournalMeta = runningJournalMeta,
                 sha256Cache = sha256Cache,
                 pendingSyncStatusUpdates = pendingSyncStatusUpdates,
@@ -1382,7 +1479,7 @@ class SyncManager(
                 emptyList()
             }
 
-            if (localJournalsModified.get()) {
+            if (localJournalsModified.get() || postDownloadPurge.purgedIds.isNotEmpty()) {
                 allLocalJournals = journalRepo.getAllJournalsIncludeDeletedSync()
             }
             val currentLocals = allLocalJournals
@@ -1431,10 +1528,6 @@ class SyncManager(
                 tracker = tracker
             )
 
-            // Phase 7: Purge old bin
-            AppLogger.d(AppLogger.Category.SYNC, "SyncManager", "Purging old bin items from remote...")
-            purgeOldBin(provider)
-
             // Phase 8: Media downloads
             val uploadedMediaNames = mediaFilesToUpload.map { it.second.name.lowercase() }.toSet()
             executeMediaDownloads(
@@ -1470,19 +1563,31 @@ class SyncManager(
                 tracker = tracker
             )
 
+            val tagSyncOutcome = syncTagsAndTagMedia(
+                provider = provider,
+                tagMergeStage = tagMergeStage,
+                remoteTagMediaMeta = remoteTagMediaMeta,
+                syncSemaphore = syncSemaphore,
+                tracker = tracker
+            )
+
             // Phase 11: Finalize Manifest & Timestamps
             finalizeSync(
                 provider = provider,
                 isFullRevalidation = isFullRevalidation,
                 currentLocals = currentLocals,
-                processedTombstoneIds = processedTombstoneIds,
+                processedTombstoneIds = (processedTombstoneIds + allPurgedRemoteIds).distinct(),
                 remoteDeletedIds = remoteDeletedIds,
                 remoteStates = remoteStates,
-                remoteJournalMeta = remoteJournalMeta,
+                remoteJournalMeta = activeRemoteJournalMeta,
                 runningJournalMeta = runningJournalMeta,
                 confirmedCloudMedia = confirmedCloudMedia,
                 confirmedCloudSongMedia = confirmedCloudSongMedia,
                 confirmedCloudAudios = confirmedCloudAudios,
+                confirmedCloudTagMedia = tagSyncOutcome.confirmedCloudTagMedia,
+                syncedDeletedTags = tagSyncOutcome.syncedDeletedTags,
+                prefetchedRemoteTagMedia = tagSyncOutcome.remoteTagMediaNames,
+                tagsSyncedCleanly = tagSyncOutcome.tagsSyncedCleanly,
                 sha256Cache = sha256Cache,
                 pendingSyncStatusUpdates = pendingSyncStatusUpdates,
                 tracker = tracker
@@ -2230,6 +2335,10 @@ class SyncManager(
         confirmedCloudMedia: Set<String>,
         confirmedCloudSongMedia: Set<String>,
         confirmedCloudAudios: Set<String>,
+        confirmedCloudTagMedia: Set<String>,
+        syncedDeletedTags: List<String>,
+        prefetchedRemoteTagMedia: List<String>? = null,
+        tagsSyncedCleanly: Boolean = true,
         sha256Cache: ConcurrentHashMap<String, String>,
         pendingSyncStatusUpdates: java.util.concurrent.ConcurrentLinkedQueue<SyncStatusUpdate>,
         tracker: SyncProgressTracker
@@ -2242,7 +2351,7 @@ class SyncManager(
 
         if (isFullRevalidation) {
             tracker.setSyncingStatus("Cleaning up cloud media...", progress = 1f)
-            cleanupCloudOrphanedMedia(provider, currentLocals)
+            cleanupCloudOrphanedMedia(provider, currentLocals, prefetchedRemoteTagMedia)
         }
 
         // Refresh local journals after media and song attachment downloads which might have updated local paths
@@ -2272,11 +2381,17 @@ class SyncManager(
             confirmedCloudMedia = confirmedCloudMedia,
             confirmedCloudSongMedia = confirmedCloudSongMedia,
             confirmedCloudAudios = confirmedCloudAudios,
+            confirmedCloudTagMedia = confirmedCloudTagMedia,
+            syncedDeletedTags = syncedDeletedTags,
             sha256Cache = sha256Cache,
             overrideJournalMeta = runningJournalMeta
         )
         provider.updateManifest(finalManifest).getOrThrow()
-        syncPrefs.setLastSyncTime(System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        syncPrefs.setLastSyncTime(now)
+        if (tagsSyncedCleanly) {
+            syncPrefs.setLastTagSyncTime(now)
+        }
 
         _status.value = SyncStatus.Success
         AppLogger.d(AppLogger.Category.SYNC, "SyncManager", "Sync successfully completed.")
@@ -2376,9 +2491,218 @@ class SyncManager(
         }
     }
 
+    private data class TagMergeStageResult(
+        val remotePayload: TagsSyncPayload?,
+        val initialLocalTombstones: List<com.denser.june.core.data.database.journal.DeletedTagTombstone>,
+    )
+
+    private data class TagSyncOutcome(
+        val confirmedCloudTagMedia: Set<String>,
+        val syncedDeletedTags: List<String>,
+        val remoteTagMediaNames: List<String>,
+        val tagsSyncedCleanly: Boolean,
+    )
+
+    private data class MergedTagsSnapshot(
+        val mergedTags: List<com.denser.june.core.domain.model.Tag>,
+        val mergedTombstones: List<TagTombstoneRecord>,
+        val toUpsertLocally: List<com.denser.june.core.domain.model.Tag>,
+        val toDeleteLocally: List<String>,
+        val localTombstoneNames: List<String>,
+    )
+
+    private suspend fun computeMergedTags(
+        remotePayload: TagsSyncPayload?,
+        applyLocalMutations: Boolean,
+    ): MergedTagsSnapshot {
+        val localVisibleTags = journalRepo.getVisibleTagsSync().associateBy { it.name }
+        val localTombstones = journalRepo.getAllTagTombstones()
+
+        val tombstoneMap = mutableMapOf<String, Long>()
+        remotePayload?.deletedTags?.forEach { tombstone ->
+            tombstoneMap[tombstone.name] = maxOf(tombstoneMap[tombstone.name] ?: 0L, tombstone.deletedAt)
+        }
+        localTombstones.forEach { tombstone ->
+            tombstoneMap[tombstone.name] = maxOf(tombstoneMap[tombstone.name] ?: 0L, tombstone.deletedAt)
+        }
+
+        val remoteTagsMap = remotePayload?.tags?.associate { it.name to it.toDomain() } ?: emptyMap()
+        val allNames = (localVisibleTags.keys + remoteTagsMap.keys).distinct()
+        val mergedTags = mutableListOf<com.denser.june.core.domain.model.Tag>()
+        val toUpsertLocally = mutableListOf<com.denser.june.core.domain.model.Tag>()
+        val toDeleteLocally = mutableListOf<String>()
+
+        allNames.forEach { name ->
+            val local = localVisibleTags[name]
+            val remote = remoteTagsMap[name]
+            val deletedAt = tombstoneMap[name]
+            val latestEdit = maxOf(local?.updatedAt ?: 0L, remote?.updatedAt ?: 0L)
+
+            if (deletedAt != null && deletedAt > latestEdit) {
+                if (local != null) {
+                    toDeleteLocally.add(name)
+                    if (applyLocalMutations) journalRepo.deleteTagFromSync(name)
+                }
+            } else {
+                if (deletedAt != null) tombstoneMap.remove(name)
+                val winner = when {
+                    local != null && remote != null -> {
+                        if (remote.updatedAt > local.updatedAt) remote
+                        else if (local.updatedAt > remote.updatedAt) local
+                        else local.copy(
+                            displayName = local.displayName ?: remote.displayName,
+                            icon = local.icon ?: remote.icon,
+                            imageFileName = local.imageFileName ?: remote.imageFileName,
+                            shape = local.shape ?: remote.shape
+                        )
+                    }
+                    local != null -> local
+                    else -> remote!!
+                }
+                mergedTags.add(winner)
+                if (local == null || winner != local) {
+                    toUpsertLocally.add(winner)
+                }
+            }
+        }
+
+        if (applyLocalMutations && toUpsertLocally.isNotEmpty()) {
+            journalRepo.upsertTagsFromSync(toUpsertLocally)
+        }
+
+        val mergedTombstones = tombstoneMap.entries
+            .sortedByDescending { it.value }
+            .take(500)
+            .map { TagTombstoneRecord(it.key, it.value) }
+
+        return MergedTagsSnapshot(
+            mergedTags = mergedTags,
+            mergedTombstones = mergedTombstones,
+            toUpsertLocally = toUpsertLocally,
+            toDeleteLocally = toDeleteLocally,
+            localTombstoneNames = localTombstones.map { it.name },
+        )
+    }
+
+    private suspend fun mergeRemoteTagsAndTombstones(provider: CloudProvider): TagMergeStageResult {
+        val remotePayload = provider.downloadTagsMetadata().getOrThrow()
+        val localTombstones = journalRepo.getAllTagTombstones()
+        computeMergedTags(remotePayload = remotePayload, applyLocalMutations = true)
+        return TagMergeStageResult(
+            remotePayload = remotePayload,
+            initialLocalTombstones = localTombstones,
+        )
+    }
+
+    private suspend fun syncTagsAndTagMedia(
+        provider: CloudProvider,
+        tagMergeStage: TagMergeStageResult,
+        remoteTagMediaMeta: Map<String, MediaSyncMeta>,
+        syncSemaphore: Semaphore,
+        tracker: SyncProgressTracker
+    ): TagSyncOutcome {
+        val remotePayload = tagMergeStage.remotePayload
+        val mergedSnapshot = computeMergedTags(remotePayload = remotePayload, applyLocalMutations = true)
+        val mergedTags = mergedSnapshot.mergedTags
+        val mergedTombstones = mergedSnapshot.mergedTombstones
+
+        val mergedPayload = TagsSyncPayload(
+            tags = mergedTags.sortedBy { it.name }.map { it.toSyncRecord() },
+            deletedTags = mergedTombstones
+        )
+        val shouldUploadTagsJson = (remotePayload == null && (mergedPayload.tags.isNotEmpty() || mergedPayload.deletedTags.isNotEmpty())) ||
+            (remotePayload != null && (remotePayload.tags.toSet() != mergedPayload.tags.toSet() || remotePayload.deletedTags.toSet() != mergedPayload.deletedTags.toSet()))
+
+        val allLocalTombstoneNames = (
+            tagMergeStage.initialLocalTombstones.map { it.name } + mergedSnapshot.localTombstoneNames
+        ).distinct()
+
+        var tagsSyncedCleanly = true
+        if (shouldUploadTagsJson) {
+            provider.uploadTagsMetadata(mergedPayload).onSuccess {
+                if (allLocalTombstoneNames.isNotEmpty()) {
+                    journalRepo.deleteTagTombstones(allLocalTombstoneNames)
+                }
+            }.onFailure { err ->
+                tagsSyncedCleanly = false
+                AppLogger.e(AppLogger.Category.SYNC, "SyncManager", "Failed to upload tags metadata", err)
+                tracker.updateProgress("Uploading tags metadata...", isFailure = true)
+            }
+        } else if (allLocalTombstoneNames.isNotEmpty()) {
+            journalRepo.deleteTagTombstones(allLocalTombstoneNames)
+        }
+
+        val remoteTagMediaList = provider.listTagMedia().getOrDefault(emptyList())
+        val remoteTagImages = remoteTagMediaList.map { it.lowercase() }.toSet()
+        val confirmedCloudTagMedia = Collections.synchronizedSet((remoteTagImages + remoteTagMediaMeta.keys.map { it.lowercase() }).toMutableSet())
+
+        val referencedImageNames = mergedTags.mapNotNull { it.imageFileName }.distinct()
+        val uploadedNames = Collections.synchronizedSet(mutableSetOf<String>())
+
+        coroutineScope {
+            referencedImageNames.forEach { fileName ->
+                val localFile = File(tagImagesStorageDir, fileName)
+                if (!localFile.exists() || localFile.length() == 0L) return@forEach
+                val remoteMeta = remoteTagMediaMeta[fileName] ?: remoteTagMediaMeta[fileName.lowercase()]
+                val isOnCloud = fileName.lowercase() in remoteTagImages || remoteTagMediaMeta.containsKey(fileName) || remoteTagMediaMeta.containsKey(fileName.lowercase())
+                val needsUpload = !isOnCloud ||
+                    (remoteMeta != null && remoteMeta.size > 0L && localFile.length() != remoteMeta.size) ||
+                    (remoteMeta != null && remoteMeta.hash.isNotBlank() && syncHashCache.getOrCompute(localFile) != remoteMeta.hash)
+                if (needsUpload) {
+                    launch {
+                        syncSemaphore.withPermit {
+                            provider.uploadTagMedia(localFile).onSuccess {
+                                confirmedCloudTagMedia.add(fileName.lowercase())
+                                uploadedNames.add(fileName.lowercase())
+                                tracker.updateProgress("Uploading tag images...", isUpload = true)
+                            }.onFailure {
+                                tracker.updateProgress("Uploading tag images...", isFailure = true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        coroutineScope {
+            referencedImageNames.forEach { fileName ->
+                if (fileName.lowercase() in uploadedNames) return@forEach
+                val localFile = File(tagImagesStorageDir, fileName)
+                val remoteMeta = remoteTagMediaMeta[fileName] ?: remoteTagMediaMeta[fileName.lowercase()]
+                val isOnCloud = fileName.lowercase() in remoteTagImages || remoteTagMediaMeta.containsKey(fileName) || remoteTagMediaMeta.containsKey(fileName.lowercase())
+                val needsDownload = isOnCloud && (
+                    !localFile.exists() || localFile.length() == 0L ||
+                    (remoteMeta != null && remoteMeta.size > 0L && localFile.length() != remoteMeta.size) ||
+                    (remoteMeta != null && remoteMeta.hash.isNotBlank() && syncHashCache.getOrCompute(localFile) != remoteMeta.hash)
+                )
+                if (needsDownload) {
+                    launch {
+                        syncSemaphore.withPermit {
+                            provider.downloadTagMedia(fileName, localFile).onSuccess {
+                                TagMediaStorage.markTagImagePresent(localFile.name)
+                                confirmedCloudTagMedia.add(fileName.lowercase())
+                                tracker.updateProgress("Downloading tag images...", isDownload = true)
+                            }.onFailure {
+                                tracker.updateProgress("Downloading tag images...", isFailure = true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return TagSyncOutcome(
+            confirmedCloudTagMedia = confirmedCloudTagMedia,
+            syncedDeletedTags = mergedTombstones.map { it.name },
+            remoteTagMediaNames = remoteTagMediaList,
+            tagsSyncedCleanly = tagsSyncedCleanly,
+        )
+    }
+
     private suspend fun cleanupCloudOrphanedMedia(
         provider: CloudProvider,
-        journals: List<Journal>
+        journals: List<Journal>,
+        prefetchedRemoteTagMedia: List<String>? = null
     ) {
         try {
             AppLogger.d(AppLogger.Category.SYNC, "SyncManager", "Cleaning up orphaned cloud media...")
@@ -2422,6 +2746,15 @@ class SyncManager(
                     provider.deleteAudio(filename)
                 }
             }
+
+            val remoteTagMedia = prefetchedRemoteTagMedia ?: provider.listTagMedia().getOrNull() ?: emptyList()
+            val localTagImageNames = journalRepo.getAllTagImageFileNames().map { it.lowercase() }.toSet()
+            val tagMediaOrphans = remoteTagMedia.filter { it.lowercase() !in localTagImageNames }
+            if (tagMediaOrphans.isNotEmpty()) {
+                tagMediaOrphans.forEach { filename ->
+                    provider.deleteTagMedia(filename)
+                }
+            }
         } catch (e: Exception) {
             AppLogger.e(AppLogger.Category.SYNC, "SyncManager", "Orphaned media cleanup failed", e)
         }
@@ -2436,6 +2769,8 @@ class SyncManager(
         confirmedCloudMedia: Set<String>,
         confirmedCloudSongMedia: Set<String>,
         confirmedCloudAudios: Set<String>,
+        confirmedCloudTagMedia: Set<String> = emptySet(),
+        syncedDeletedTags: List<String> = emptyList(),
         sha256Cache: ConcurrentHashMap<String, String>? = null,
         existingMediaMeta: Map<String, MediaSyncMeta>? = null,
         existingSongMediaMeta: Map<String, MediaSyncMeta>? = null,
@@ -2506,6 +2841,13 @@ class SyncManager(
             meta
         }
 
+        val updatedTagMediaMeta = mutableMapOf<String, MediaSyncMeta>()
+        (tagImagesStorageDir.listFiles() ?: emptyArray()).forEach { file ->
+            if (file.exists() && file.length() > 0L && confirmedCloudTagMedia.contains(file.name.lowercase())) {
+                updatedTagMediaMeta[file.name] = MediaSyncMeta(size = file.length(), hash = syncHashCache.getOrCompute(file))
+            }
+        }
+
         return SyncManifest(
             lastSyncTime = System.currentTimeMillis(),
             lastSyncDeviceId = devId,
@@ -2515,11 +2857,14 @@ class SyncManager(
             totalMedia = updatedMediaMeta.size,
             totalSongMedia = updatedSongMediaMeta.size,
             totalAudio = updatedAudioMeta.size,
+            totalTagMedia = updatedTagMediaMeta.size,
             deletedIds = allDeletedIds,
+            deletedTags = syncedDeletedTags,
             journalMetadata = updatedJournalMeta,
             mediaMetadata = updatedMediaMeta,
             songMediaMetadata = updatedSongMediaMeta,
-            audioMetadata = updatedAudioMeta
+            audioMetadata = updatedAudioMeta,
+            tagMediaMetadata = updatedTagMediaMeta
         )
     }
 
@@ -2539,27 +2884,62 @@ class SyncManager(
         return successfullyDeleted
     }
 
-    private suspend fun purgeOldBin(provider: CloudProvider) {
-        val now = System.currentTimeMillis()
-        val lastPurge = syncPrefs.getLastPurgeTime().first()
-        if (now - lastPurge < 24L * 60 * 60 * 1000) return
-        val thirtyDaysAgo = now - (30L * 24 * 60 * 60 * 1000)
-        val oldDeleted = journalRepo.getOldDeletedJournals(thirtyDaysAgo)
+    private data class BinPurgeSyncResult(
+        val purgedIds: Set<String> = emptySet(),
+        val purgedRemoteIds: List<String> = emptyList()
+    )
 
-        if (oldDeleted.isNotEmpty()) {
-            AppLogger.d(AppLogger.Category.SYNC, "SyncManager", "Found ${oldDeleted.size} items in bin past 30 days. Purging...")
-            oldDeleted.forEach { local ->
+    private suspend fun purgeOldBin(
+        provider: CloudProvider,
+        retention: BinRetention
+    ): BinPurgeSyncResult {
+        val now = System.currentTimeMillis()
+        val cutoff = retention.cutoffTimestamp(now) ?: return BinPurgeSyncResult()
+        val oldDeleted = journalRepo.getOldDeletedJournals(cutoff)
+        if (oldDeleted.isEmpty()) {
+            syncPrefs.setLastPurgeTime(now)
+            return BinPurgeSyncResult()
+        }
+
+        AppLogger.d(
+            AppLogger.Category.SYNC,
+            "SyncManager",
+            "Found ${oldDeleted.size} items in bin past ${retention.days} days. Purging..."
+        )
+
+        val deleteWithoutTombstone = mutableListOf<String>()
+        val deleteWithTombstone = mutableListOf<String>()
+        val purgedRemoteIds = mutableListOf<String>()
+
+        oldDeleted.forEach { local ->
+            if (local.syncedAt != null && !local.isLocked) {
                 _status.value = SyncStatus.Syncing(currentOperation = "Purging old items in bin...")
                 val filename = "${local.id}.json"
                 provider.deleteJournal(filename).onSuccess {
-                    journalRepo.hardDeleteJournal(local.id)
+                    journalRepo.deleteTombstone(local.id)
+                    deleteWithoutTombstone.add(local.id)
+                    purgedRemoteIds.add(local.id)
                 }.onFailure { err ->
-                    AppLogger.w(AppLogger.Category.SYNC, "SyncManager", "Remote purge failed for ${local.id} (${err.message}). Hard deleting locally anyway.")
-                    journalRepo.hardDeleteJournal(local.id)
+                    AppLogger.w(
+                        AppLogger.Category.SYNC,
+                        "SyncManager",
+                        "Remote purge failed for ${local.id} (${err.message}). Hard deleting locally with tombstone for retry."
+                    )
+                    deleteWithTombstone.add(local.id)
                 }
+            } else {
+                deleteWithoutTombstone.add(local.id)
             }
         }
+
+        journalRepo.hardDeleteJournals(deleteWithoutTombstone, createTombstonesForSynced = false)
+        journalRepo.hardDeleteJournals(deleteWithTombstone, createTombstonesForSynced = true)
         syncPrefs.setLastPurgeTime(now)
+
+        return BinPurgeSyncResult(
+            purgedIds = (deleteWithoutTombstone + deleteWithTombstone).toSet(),
+            purgedRemoteIds = purgedRemoteIds
+        )
     }
 
     private data class SyncPlan(

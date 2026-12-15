@@ -39,6 +39,7 @@ fun JournalCard(
     onJournalClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     colors: JournalCardColors = rememberJournalCardColors(journal),
+    extraBadgeText: String? = null,
     leadingContent: (@Composable RowScope.() -> Unit)? = null
 ) {
     val displayTitle = rememberJournalDisplayTitle(journal)
@@ -102,20 +103,29 @@ fun JournalCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = formattedDate,
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.dateColor,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     JuneBadge(
                         show = journal.isDraft,
                         icon = R.drawable.edit_24px_fill
+                    )
+
+                    JuneBadge(
+                        show = !extraBadgeText.isNullOrBlank(),
+                        icon = R.drawable.schedule_24px,
+                        label = extraBadgeText
                     )
                 }
 
@@ -160,7 +170,8 @@ fun HighlightJournalCard(
     onJournalClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     colors: JournalCardColors = rememberJournalCardColors(journal),
-    forceLargeLayout: Boolean = false
+    forceLargeLayout: Boolean = false,
+    extraBadgeText: String? = null
 ) {
     if (journal.images.isEmpty() && !forceLargeLayout) {
         JournalCard(
@@ -174,7 +185,8 @@ fun HighlightJournalCard(
             onToggleBookmark = onToggleBookmark,
             onJournalClick = onJournalClick,
             onLongClick = onLongClick,
-            colors = colors
+            colors = colors,
+            extraBadgeText = extraBadgeText
         )
     } else {
         val displayImages = remember(journal.images) {
@@ -259,7 +271,10 @@ fun HighlightJournalCard(
 
                         Spacer(modifier = Modifier.height(3.dp))
 
-                        JournalMetadataBadges(journal = journal)
+                        JournalMetadataBadges(
+                            journal = journal,
+                            extraBadgeText = extraBadgeText
+                        )
                     }
                     JournalActionButton(
                         isBookmarked = journal.isBookmarked,

@@ -14,6 +14,7 @@ import com.denser.june.core.data.database.song.SongLibraryEntity
         TagEntity::class,
         JournalTagCrossRef::class,
         DeletedJournalTombstone::class,
+        DeletedTagTombstone::class,
         SongLibraryEntity::class,
         MoodCheckInEntity::class
     ],
@@ -26,7 +27,7 @@ abstract class JournalDatabase : RoomDatabase() {
     abstract fun moodDao(): MoodDao
 
     companion object {
-        const val VERSION = 9
+        const val VERSION = 10
         const val DB_NAME = "journal_database"
     }
 }

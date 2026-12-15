@@ -3,6 +3,7 @@ package com.denser.june.di
 import com.denser.june.presentation.utils.AppUpdater
 import com.denser.june.presentation.utils.LocationProvider
 import com.denser.june.presentation.utils.NoInAppUpdates
+import com.denser.june.presentation.utils.MockableUpdateChecker
 import com.denser.june.presentation.utils.PlayLocationProvider
 import com.denser.june.presentation.utils.PlayUpdateChecker
 import com.denser.june.presentation.utils.UpdateChecker
@@ -14,7 +15,7 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val flavorModule = module {
-    single<UpdateChecker> { PlayUpdateChecker(get()) }
+    single<UpdateChecker> { MockableUpdateChecker(PlayUpdateChecker(get()), get()) }
     single<AppUpdater> { NoInAppUpdates }
     single<LocationProvider> { PlayLocationProvider() }
     single<CloudProvider>(named("GoogleDrive")) { GoogleDriveProvider(get(), get(), get()) }

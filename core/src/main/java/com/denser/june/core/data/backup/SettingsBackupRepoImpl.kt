@@ -90,6 +90,8 @@ class SettingsBackupRepoImpl(
         val videoQuality = journalPreferences.getVideoCompressionQuality().first()
         val compressAudio = journalPreferences.isCompressAudioEnabled().first()
         val audioQuality = journalPreferences.getAudioCompressionQuality().first()
+        val binRetention = journalPreferences.binRetention().first()
+        val hapticFeedbackEnabled = journalPreferences.isHapticFeedbackEnabled().first()
 
         val general = GeneralSettingsBackup(
             autoTimeEnabled = autoTime,
@@ -103,7 +105,9 @@ class SettingsBackupRepoImpl(
             compressVideosEnabled = compressVideos,
             videoCompressionQuality = videoQuality,
             compressAudioEnabled = compressAudio,
-            audioCompressionQuality = audioQuality
+            audioCompressionQuality = audioQuality,
+            binRetention = binRetention.name,
+            hapticFeedbackEnabled = hapticFeedbackEnabled
         )
 
         val mapTheme = journalPreferences.mapTheme().first()
@@ -122,10 +126,12 @@ class SettingsBackupRepoImpl(
 
         val screenPrivacy = privacyPreferences.getScreenPrivacyFlow().first()
         val isInternetAllowed = privacyPreferences.getIsInternetAllowedFlow().first()
+        val updateCheckFrequency = privacyPreferences.getUpdateCheckFrequencyFlow().first()
 
         val privacy = PrivacySettingsBackup(
             screenPrivacy = screenPrivacy,
-            isInternetAllowed = isInternetAllowed
+            isInternetAllowed = isInternetAllowed,
+            updateCheckFrequency = updateCheckFrequency.name
         )
 
         val backup = SettingsBackup(
@@ -202,6 +208,8 @@ class SettingsBackupRepoImpl(
             journalPreferences.setVideoCompressionQuality(it.videoCompressionQuality)
             journalPreferences.setCompressAudioEnabled(it.compressAudioEnabled)
             journalPreferences.setAudioCompressionQuality(it.audioCompressionQuality)
+            journalPreferences.setBinRetention(BinRetention.fromName(it.binRetention))
+            journalPreferences.setHapticFeedbackEnabled(it.hapticFeedbackEnabled)
         }
 
         backup.map?.let {
@@ -223,6 +231,9 @@ class SettingsBackupRepoImpl(
         backup.privacy?.let {
             privacyPreferences.updateScreenPrivacy(it.screenPrivacy)
             privacyPreferences.updateIsInternetAllowed(it.isInternetAllowed)
+            privacyPreferences.updateUpdateCheckFrequency(
+                UpdateCheckFrequency.fromName(it.updateCheckFrequency)
+            )
         }
     }
 }

@@ -2,33 +2,36 @@ package com.denser.june.presentation.components.journal
 
 import android.content.Intent
 import android.icu.text.SimpleDateFormat
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.denser.june.core.R
-import com.denser.june.core.domain.model.Journal
-import com.denser.june.core.domain.model.enums.TagCategory
+import com.denser.june.core.domain.model.*
+import com.denser.june.core.domain.model.enums.BinRetention
+import com.denser.june.core.domain.preferences.JournalPreferences
+import com.denser.june.core.domain.repository.JournalRepository
 import com.denser.june.core.utils.*
 import com.denser.june.presentation.components.JuneActionContent
 import com.denser.june.presentation.components.overlay.JuneBottomSheet
-import com.denser.june.presentation.plus.LocalIsPlus
-import com.denser.june.presentation.plus.LocalPlusSheetController
+import com.denser.june.presentation.components.tags.*
+import com.denser.june.presentation.plus.*
+import com.denser.june.presentation.screens.settings.screens.trash.binAutoDeleteMetadataText
+import com.denser.june.presentation.screens.settings.screens.trash.binRetentionNoticeText
 import com.denser.june.presentation.theme.LocalSyncEnabled
-import com.denser.june.presentation.utils.TagUiUtils
-import java.util.Date
-import java.util.Locale
+import org.koin.compose.koinInject
+import java.util.*
 
 enum class JournalOptionsSheetMode {
     OPTIONS,
@@ -56,6 +59,9 @@ fun JournalOptionsSheet(
     val isPlus = LocalIsPlus.current
     val plusSheetController = LocalPlusSheetController.current
     val isSyncEnabled = LocalSyncEnabled.current
+    val journalPrefs = koinInject<JournalPreferences>()
+    val binRetention by journalPrefs.binRetention()
+        .collectAsStateWithLifecycle(initialValue = BinRetention.THIRTY_DAYS)
     var currentMode by remember { mutableStateOf(JournalOptionsSheetMode.OPTIONS) }
 
     val handleShare = onShare ?: {
@@ -128,7 +134,8 @@ fun JournalOptionsSheet(
 
                         JournalOptionsMetadataDetails(
                             journal = journal,
-                            is24Hour = is24Hour
+                            is24Hour = is24Hour,
+                            binRetention = binRetention
                         )
                     }
                 }
@@ -154,7 +161,11 @@ fun JournalOptionsSheet(
                     JuneActionContent(
                         icon = R.drawable.delete_24px,
                         title = stringResource(R.string.move_to_bin),
-                        description = stringResource(R.string.move_to_bin_default_desc),
+                        description = if (binRetention == BinRetention.THIRTY_DAYS) {
+                            stringResource(R.string.move_to_bin_default_desc)
+                        } else {
+                            binRetentionNoticeText(binRetention)
+                        },
                         confirmButtonText = stringResource(R.string.move_to_bin),
                         confirmColor = MaterialTheme.colorScheme.error,
                         isDestructive = true,
@@ -177,7 +188,7 @@ fun JournalOptionsSheet(
                         } else {
                             stringResource(R.string.delete_journal_local_desc)
                         },
-                        confirmButtonText = stringResource(R.string.permanently_delete),
+                        confirmButtonText = stringResource(R.string.delete_forever),
                         confirmColor = MaterialTheme.colorScheme.error,
                         isDestructive = true,
                         confirmIcon = R.drawable.check_24px,
@@ -425,51 +436,22 @@ fun JournalOptionsActionRow(
 fun JournalOptionsMetadataDetails(
     journal: Journal,
     is24Hour: Boolean,
+    binRetention: BinRetention = BinRetention.THIRTY_DAYS,
     modifier: Modifier = Modifier
 ) {
-    val spacesTags = remember(journal.tags) { TagUtils.filterTagsByCategory(journal.tags, TagCategory.Spaces) }
-    val peopleTags = remember(journal.tags) { TagUtils.filterTagsByCategory(journal.tags, TagCategory.People) }
-    val topicsTags = remember(journal.tags) { TagUtils.filterTagsByCategory(journal.tags, TagCategory.Topics) }
+    val repository = koinInject<JournalRepository>()
+    val allTags by repository.observeTagMetadata().collectAsStateWithLifecycle(initialValue = emptyList())
+    val resolvedTags = rememberResolvedTags(journal.tags, allTags)
 
     Column(modifier = modifier) {
-        if (spacesTags.isNotEmpty() || peopleTags.isNotEmpty() || topicsTags.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                spacesTags.forEach { tag ->
-                    SuggestionChip(
-                        onClick = {},
-                        label = { Text(tag, style = MaterialTheme.typography.labelMedium) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = TagUiUtils.getTagSuggestionChipColors(tag),
-                        border = null
-                    )
-                }
-                peopleTags.forEach { tag ->
-                    SuggestionChip(
-                        onClick = {},
-                        label = { Text(tag, style = MaterialTheme.typography.labelMedium) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = TagUiUtils.getTagSuggestionChipColors(tag),
-                        border = null
-                    )
-                }
-                topicsTags.forEach { tag ->
-                    SuggestionChip(
-                        onClick = {},
-                        label = { Text(tag, style = MaterialTheme.typography.labelMedium) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = TagUiUtils.getTagSuggestionChipColors(tag),
-                        border = null
-                    )
-                }
-            }
+        if (resolvedTags.isNotEmpty()) {
+            TagStrip(
+                tags = resolvedTags,
+                resetKey = journal.id,
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                avatarBorderColor = MaterialTheme.colorScheme.surfaceContainer,
+                chipContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
         }
 
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
@@ -479,6 +461,20 @@ fun JournalOptionsMetadataDetails(
                     label = stringResource(R.string.synced),
                     value = journal.syncedAt?.toFullDateTime(is24Hour) ?: stringResource(R.string.not_synced)
                 )
+            }
+            if (journal.isDeleted) {
+                journal.deletedAt?.let { deletedAt ->
+                    JuneMetadataRow(
+                        iconRes = R.drawable.delete_24px,
+                        label = stringResource(R.string.deleted),
+                        value = deletedAt.toFullDateTime(is24Hour)
+                    )
+                    JuneMetadataRow(
+                        iconRes = R.drawable.auto_delete_24px,
+                        label = stringResource(R.string.auto_delete),
+                        value = binAutoDeleteMetadataText(deletedAt, binRetention)
+                    )
+                }
             }
             JuneMetadataRow(
                 iconRes = R.drawable.today_24px,

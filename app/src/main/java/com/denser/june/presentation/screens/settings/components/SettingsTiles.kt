@@ -6,6 +6,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.denser.june.core.domain.model.enums.EditorLayoutDirection
 import com.denser.june.core.domain.model.enums.LockType
 import com.denser.june.presentation.screens.settings.SettingsState
+import com.denser.june.presentation.screens.settings.screens.trash.binRetentionLabel
 import com.denser.june.presentation.screens.settings.tiles.*
 import java.time.format.TextStyle
 import com.denser.june.core.domain.model.enums.TimeFormat
@@ -22,6 +23,7 @@ data class SettingsTriggers(
     val onFontCreditsClick: () -> Unit = {},
     val onChangelogClick: () -> Unit = {},
     val onCheckForUpdatesClick: () -> Unit = {},
+    val onCheckForUpdatesLongClick: () -> Unit = {},
     val onAboutHeaderClick: () -> Unit = {}
 )
 
@@ -63,6 +65,14 @@ object SettingsTileRegistry {
                 category = "General",
                 keywords = listOf("time", "include", "journal", "auto"),
                 content = { IncludeTimeTile() }
+            ),
+            SettingTile(
+                key = "HAPTIC_FEEDBACK",
+                title = stringResource(R.string.haptic_feedback),
+                subtitle = { _, _ -> null },
+                category = "General",
+                keywords = listOf("haptic", "feedback", "vibration", "touch", "tactile"),
+                content = { HapticFeedbackTile() }
             ),
             SettingTile(
                 key = "TIME_FORMAT",
@@ -183,7 +193,7 @@ object SettingsTileRegistry {
                 key = "DELETE_ALL_JOURNALS",
                 title = stringResource(R.string.delete_all_journals),
                 subtitle = { context, _ -> context.getString(R.string.delete_all_journals_desc) },
-                category = "General",
+                category = "Data & Sync",
                 keywords = listOf("delete", "remove", "erase", "all", "journals", "clear"),
                 content = { DeleteAllJournalsTile() }
             ),
@@ -400,6 +410,14 @@ object SettingsTileRegistry {
                 content = { ImportOtherAppsTile() }
             ),
             SettingTile(
+                key = "BIN_PREFERENCES",
+                title = stringResource(R.string.bin_preferences),
+                subtitle = { context, state -> binRetentionLabel(context, state.binRetention) },
+                category = "Data & Sync",
+                keywords = listOf("bin", "trash", "retention", "auto", "delete", "purge", "cleanup", "storage", "days"),
+                content = { BinPreferencesTile() }
+            ),
+            SettingTile(
                 key = "ABOUT_HEADER",
                 title = stringResource(R.string.about_june),
                 subtitle = { context, _ -> context.getString(R.string.about_june_desc) },
@@ -452,7 +470,7 @@ object SettingsTileRegistry {
                 title = stringResource(R.string.changelog),
                 subtitle = { context, _ -> context.getString(R.string.changelog_desc) },
                 category = "About",
-                keywords = listOf("changelog", "release", "history", "notes", "version", "updates"),
+                keywords = listOf("changelog", "release", "history", "notes", "version", "updates", "announcements"),
                 content = { ChangelogTile() }
             ),
             SettingTile(
@@ -468,7 +486,7 @@ object SettingsTileRegistry {
                 title = stringResource(R.string.check_for_updates),
                 subtitle = { context, _ -> context.getString(R.string.check_for_updates_desc) },
                 category = "About",
-                keywords = listOf("update", "check", "version", "github", "playstore", "latest"),
+                keywords = listOf("update", "check", "version", "github", "playstore", "latest", "frequency", "schedule"),
                 content = { CheckForUpdatesTile() }
             ),
         )

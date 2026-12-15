@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import com.denser.june.core.domain.model.SongSourceType
 import com.denser.june.core.media.storage.SongMediaStorage
 import com.denser.june.presentation.theme.LocalInternetAllowed
 import com.denser.june.presentation.theme.rememberDynamicThemeColors
+import com.denser.june.presentation.utils.rememberJuneHaptics
 import ir.mahozad.multiplatform.wavyslider.material3.WavySlider
 import kotlinx.coroutines.launch
 
@@ -53,6 +55,7 @@ fun JuneSongPlayerCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptics = rememberJuneHaptics()
     val isInternetAllowed = LocalInternetAllowed.current
     val localArtFile = remember(details.localThumbnailPath) {
         SongMediaStorage.resolveSongMedia(context, details.localThumbnailPath, "art")
@@ -216,7 +219,7 @@ fun JuneSongPlayerCard(
                                 )
                                 Icon(
                                     painter = painterResource(R.drawable.folder_open_24px),
-                                    contentDescription = "Local Audio",
+                                    contentDescription = stringResource(R.string.local_audio),
                                     modifier = Modifier.size(iconSize * 0.55f),
                                     tint = themeColors.onPrimaryContainer
                                 )
@@ -252,7 +255,7 @@ fun JuneSongPlayerCard(
                                 )
                                 Icon(
                                     painter = painterResource(getPlatformIcon(activeProvider)),
-                                    contentDescription = "Open $activeProvider",
+                                    contentDescription = stringResource(R.string.cd_open_provider, activeProvider),
                                     modifier = Modifier.size(iconSize),
                                     tint = themeColors.primaryContainer
                                 )
@@ -292,8 +295,14 @@ fun JuneSongPlayerCard(
                     Spacer(Modifier.width(4.dp * scale))
                     WavySlider(
                         value = sliderValue,
-                        onValueChange = onSeek,
-                        onValueChangeFinished = onSeekFinished,
+                        onValueChange = {
+                            haptics.throttledTick(60L)
+                            onSeek(it)
+                        },
+                        onValueChangeFinished = {
+                            haptics.tick()
+                            onSeekFinished()
+                        },
                         enabled = hasAudio,
                         trackThickness = 4.dp * sliderScale,
                         waveThickness = 2.dp * sliderScale,
@@ -331,7 +340,7 @@ fun JuneSongPlayerCard(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.repeat_24px),
-                                contentDescription = "Toggle Repeat",
+                                contentDescription = stringResource(R.string.cd_toggle_repeat),
                                 tint = if (isRepeatEnabled) themeColors.onPrimaryContainer else themeColors.onSurface,
                                 modifier = Modifier.size(repeatIconSize)
                             )

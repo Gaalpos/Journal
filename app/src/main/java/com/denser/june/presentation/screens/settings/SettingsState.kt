@@ -7,6 +7,7 @@ import com.denser.june.core.domain.backup.PreBackupCounts
 import com.denser.june.core.domain.importers.ImportSummary
 import com.denser.june.core.domain.model.AppTheme
 import com.denser.june.core.domain.model.enums.AutoBackupInterval
+import com.denser.june.core.domain.model.enums.BinRetention
 import com.denser.june.core.domain.model.enums.LockType
 import com.denser.june.core.domain.model.enums.MapTheme
 import com.denser.june.core.domain.model.enums.TimeFormat
@@ -71,5 +72,7 @@ data class SettingsState(
     val autoBackupIncludeMedia: Boolean = true,
     val autoBackupIncludeAudios: Boolean = true,
     val autoBackupIncludeSongs: Boolean = true,
-    val autoBackupIncludeSettings: Boolean = true
+    val autoBackupIncludeSettings: Boolean = true,
+    val binRetention: BinRetention = BinRetention.THIRTY_DAYS,
+    val isHapticFeedbackEnabled: Boolean = true
 )

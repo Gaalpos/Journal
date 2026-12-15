@@ -52,7 +52,9 @@ data class GeneralSettingsBackup(
     val compressVideosEnabled: Boolean = false,
     val videoCompressionQuality: Int = 1080,
     val compressAudioEnabled: Boolean = false,
-    val audioCompressionQuality: Int = 128
+    val audioCompressionQuality: Int = 128,
+    val binRetention: String = "THIRTY_DAYS",
+    val hapticFeedbackEnabled: Boolean = true
 )
 
 @Serializable
@@ -67,6 +69,7 @@ data class MapSettingsBackup(
 @Serializable
 data class PrivacySettingsBackup(
     val screenPrivacy: Boolean = false,
-    val isInternetAllowed: Boolean = true
+    val isInternetAllowed: Boolean = true,
+    val updateCheckFrequency: String = "DAILY"
 )
 

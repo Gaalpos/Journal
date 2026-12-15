@@ -96,7 +96,8 @@ class SettingsBackupTest {
                 compressVideosEnabled = false,
                 videoCompressionQuality = 720,
                 compressAudioEnabled = true,
-                audioCompressionQuality = 96
+                audioCompressionQuality = 96,
+                binRetention = "NINETY_DAYS"
             ),
             map = MapSettingsBackup(
                 mapTheme = "LIGHT",
@@ -147,6 +148,32 @@ class SettingsBackupTest {
         assertNotNull(decoded.appearance)
         assertEquals("LIGHT", decoded.appearance?.themeMode)
         assertTrue(decoded.appearance?.materialTheme == true)
+    }
+
+    @Test
+    fun `restoreSettingsJson defaults binRetention to 30 days when omitted in legacy backup`() = runTest {
+        val fakeJournalPrefs = FakeJournalPreferences()
+        fakeJournalPrefs.setBinRetention(BinRetention.NEVER)
+        fakeJournalPrefs.setHapticFeedbackEnabled(false)
+        val repo = SettingsBackupRepoImpl(
+            journalPreferences = fakeJournalPrefs,
+            themePreferences = FakeThemePreferences(),
+            fontPreferences = FakeFontPreferences(),
+            privacyPreferences = FakePrivacyPreferences()
+        )
+        val legacyJson = """
+            {
+                "version": 1,
+                "general": {
+                    "autoTimeEnabled": true
+                }
+            }
+        """.trimIndent()
+
+        val result = repo.restoreSettingsJson(legacyJson)
+        assertTrue(result.isSuccess)
+        assertEquals(BinRetention.THIRTY_DAYS, fakeJournalPrefs.binRetention().first())
+        assertTrue(fakeJournalPrefs.isHapticFeedbackEnabled().first())
     }
 
     @Test
@@ -266,7 +293,9 @@ class SettingsBackupTest {
                 compressVideosEnabled = true,
                 videoCompressionQuality = 720,
                 compressAudioEnabled = true,
-                audioCompressionQuality = 64
+                audioCompressionQuality = 64,
+                binRetention = "SEVEN_DAYS",
+                hapticFeedbackEnabled = false
             ),
             map = MapSettingsBackup(
                 mapTheme = "DARK",
@@ -277,7 +306,8 @@ class SettingsBackupTest {
             ),
             privacy = PrivacySettingsBackup(
                 screenPrivacy = true,
-                isInternetAllowed = false
+                isInternetAllowed = false,
+                updateCheckFrequency = "WEEKLY"
             )
         )
 
@@ -305,6 +335,8 @@ class SettingsBackupTest {
         assertEquals(TimeFormat.TWENTY_FOUR_HOUR, fakeJournalPrefs.timeFormat().first())
         assertEquals("18:00", fakeJournalPrefs.reminderTime().first())
         assertTrue(fakeJournalPrefs.reminderDays().first().contains(DayOfWeek.SATURDAY))
+        assertEquals(BinRetention.SEVEN_DAYS, fakeJournalPrefs.binRetention().first())
+        assertFalse(fakeJournalPrefs.isHapticFeedbackEnabled().first())
 
         // Verify map
         assertEquals(MapStyleProvider.STADIA, fakeJournalPrefs.mapStyleProvider().first())
@@ -314,6 +346,7 @@ class SettingsBackupTest {
         // Verify privacy
         assertTrue(fakePrivacyPrefs.getScreenPrivacyFlow().first())
         assertFalse(fakePrivacyPrefs.getIsInternetAllowedFlow().first())
+        assertEquals(UpdateCheckFrequency.WEEKLY, fakePrivacyPrefs.getUpdateCheckFrequencyFlow().first())
     }
 
     // --- Test Fakes ---
@@ -345,6 +378,8 @@ class SettingsBackupTest {
         private val _compressAudio = MutableStateFlow(false)
         private val _audioQuality = MutableStateFlow(128)
         private val _mapAccent = MutableStateFlow(true)
+        private val _binRetention = MutableStateFlow(BinRetention.THIRTY_DAYS)
+        private val _hapticFeedbackEnabled = MutableStateFlow(true)
 
         override fun isAutoTimeEnabled(): Flow<Boolean> = _autoTime
         override suspend fun setAutoTimeEnabled(enabled: Boolean) { _autoTime.value = enabled }
@@ -397,6 +432,10 @@ class SettingsBackupTest {
         override suspend fun setAudioCompressionQuality(quality: Int) { _audioQuality.value = quality }
         override fun isMapThemeAccentEnabled(): Flow<Boolean> = _mapAccent
         override suspend fun setMapThemeAccentEnabled(enabled: Boolean) { _mapAccent.value = enabled }
+        override fun binRetention(): Flow<BinRetention> = _binRetention
+        override suspend fun setBinRetention(retention: BinRetention) { _binRetention.value = retention }
+        override fun isHapticFeedbackEnabled(): Flow<Boolean> = _hapticFeedbackEnabled
+        override suspend fun setHapticFeedbackEnabled(enabled: Boolean) { _hapticFeedbackEnabled.value = enabled }
     }
 
     private class FakeThemePreferences : ThemePreferences {
@@ -432,6 +471,7 @@ class SettingsBackupTest {
     private class FakePrivacyPreferences : PrivacyPreferences {
         private val _screenPrivacy = MutableStateFlow(false)
         private val _internet = MutableStateFlow(true)
+        private val _updateCheckFrequency = MutableStateFlow(UpdateCheckFrequency.DAILY)
 
         override fun getAppLockFlow(): Flow<Boolean> = MutableStateFlow(false)
         override suspend fun updateAppLock(enabled: Boolean) {}
@@ -468,8 +508,23 @@ class SettingsBackupTest {
         override suspend fun updateIsInternetAllowed(allowed: Boolean) { _internet.value = allowed }
         override fun getLastChangelogShownFlow(): Flow<String?> = MutableStateFlow(null)
         override suspend fun updateLastChangelogShown(version: String) {}
+        override suspend fun clearLastChangelogShown() {}
         override fun getLastAnnouncementDismissedIdFlow(): Flow<String?> = MutableStateFlow(null)
         override suspend fun updateLastAnnouncementDismissedId(id: String) {}
+        override fun getDismissedAnnouncementIdsFlow(): Flow<Set<String>> = MutableStateFlow(emptySet())
+        override suspend fun addDismissedAnnouncementIds(ids: Collection<String>) {}
+        override suspend fun clearDismissedAnnouncements() {}
+        override fun getUpdateCheckFrequencyFlow(): Flow<UpdateCheckFrequency> = _updateCheckFrequency
+        override suspend fun updateUpdateCheckFrequency(frequency: UpdateCheckFrequency) {
+            _updateCheckFrequency.value = frequency
+        }
+        override fun getLastUpdateCheckTimeFlow(): Flow<Long> = MutableStateFlow(0L)
+        override suspend fun updateLastUpdateCheckTime(timestamp: Long) {}
+        override fun getSimulateUpdateEnabledFlow(): Flow<Boolean> = MutableStateFlow(false)
+        override suspend fun updateSimulateUpdateEnabled(enabled: Boolean) {}
+        override fun getCachedUpdateFlow(): Flow<com.denser.june.core.domain.preferences.CachedUpdate?> =
+            MutableStateFlow(null)
+        override suspend fun updateCachedUpdate(update: com.denser.june.core.domain.preferences.CachedUpdate?) {}
         override fun getIsPlusPurchasedFlow(): Flow<Boolean> = MutableStateFlow(false)
         override suspend fun updateIsPlusPurchased(isPurchased: Boolean) {}
     }

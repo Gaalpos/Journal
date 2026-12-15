@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.denser.june.presentation.utils.rememberJuneHaptics
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -44,6 +45,7 @@ fun <T> JuneConnectedButtonGroup(
     animateWidthOnPress: Boolean = true,
     content: @Composable RowScope.(item: T, isSelected: Boolean) -> Unit
 ) {
+    val haptics = rememberJuneHaptics()
     val interactionSources = remember(options.size) { List(options.size) { MutableInteractionSource() } }
 
     ButtonGroup(
@@ -73,7 +75,10 @@ fun <T> JuneConnectedButtonGroup(
 
                     ToggleButton(
                         checked = isChecked,
-                        onCheckedChange = { onSelect(item) },
+                        onCheckedChange = {
+                            if (!isChecked) haptics.segmentTick()
+                            onSelect(item)
+                        },
                         enabled = enabled && itemEnabled(item),
                         shapes = shape,
                         modifier = itemModifier,
@@ -185,12 +190,11 @@ fun JuneConnectedActionBar(
                         else -> contentColor
                     }
                     val itemCheckedContainerColor = action.activeContainerColor ?: checkedContainerColor
-                    val buttonModifier = (if (equalWeight) {
-                        Modifier.height(buttonHeight).weight(1f)
-                    } else if (action.label != null) {
-                        Modifier.height(buttonHeight)
-                    } else {
-                        Modifier.height(buttonHeight).width(iconOnlyWidth)
+                    val buttonModifier = (when {
+                        action.weight != null -> Modifier.height(buttonHeight).weight(action.weight)
+                        equalWeight -> Modifier.height(buttonHeight).weight(1f)
+                        action.label != null -> Modifier.height(buttonHeight)
+                        else -> Modifier.height(buttonHeight).width(iconOnlyWidth)
                     }).animateWidth(interactionSource)
 
                     ToggleButton(
@@ -263,5 +267,6 @@ data class ConnectedBarAction(
     val customContent: (@Composable () -> Unit)? = null,
     val shapes: ToggleButtonShapes? = null,
     val activeContainerColor: Color? = null,
-    val activeContentColor: Color? = null
+    val activeContentColor: Color? = null,
+    val weight: Float? = null
 )

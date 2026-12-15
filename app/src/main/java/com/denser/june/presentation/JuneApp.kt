@@ -16,6 +16,7 @@ import com.denser.june.core.domain.billing.BillingHandler
 import com.denser.june.presentation.components.overlay.PaneOverlayHost
 import com.denser.june.presentation.navigation.*
 import com.denser.june.presentation.plus.*
+import com.denser.june.presentation.screens.settings.components.sheets.UpdatesChangelogBottomSheet
 import com.denser.june.presentation.screens.settings.components.sheets.WhatsNewBottomSheet
 import com.denser.june.presentation.theme.*
 import com.denser.june.presentation.utils.*
@@ -51,7 +52,8 @@ fun JuneApp(
 
     val startupManager = koinInject<StartupManager>()
     val pendingWhatsChanged by startupManager.pendingWhatsChanged.collectAsStateWithLifecycle(initialValue = null)
-    val pendingAnnouncement by startupManager.pendingAnnouncement.collectAsStateWithLifecycle(initialValue = null)
+    val pendingAnnouncements by startupManager.pendingAnnouncements.collectAsStateWithLifecycle(initialValue = emptyList())
+    var showFullChangelogSheet by remember { mutableStateOf(false) }
     val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(pendingRoute) {
@@ -88,9 +90,13 @@ fun JuneApp(
                 else -> Unit
             }
         } else {
-            val top = backStack.lastOrNull()
-            if (top is Route.Editor && top.isAutoDocked && !editorSwitchCoordinator.isActiveEditorDirtyOrSaved()) {
-                backStack.removeAt(backStack.lastIndex)
+            if (!editorSwitchCoordinator.isActiveEditorDirtyOrSaved()) {
+                for (i in backStack.lastIndex downTo 0) {
+                    val entry = backStack[i]
+                    if (entry is Route.Editor && entry.isAutoDocked) {
+                        backStack.removeAt(i)
+                    }
+                }
             }
         }
     }
@@ -146,22 +152,26 @@ fun JuneApp(
                             backStack.removeAt(backStack.lastIndex)
                         }
                     }
+                    val trimSecondaryAfterEditor: (Int) -> Int = { index ->
+                        for (i in backStack.lastIndex downTo index + 1) {
+                            if (backStack[i] !is Route.TagDetail) {
+                                backStack.removeAt(i)
+                            }
+                        }
+                        backStack.indexOfLast { it is Route.Editor }
+                    }
                     editorSwitchCoordinator.requestSwitchOrClose(
                         target = intent.route,
                         onAlreadyOpen = {
                             val editorIndex = backStack.indexOfLast { it is Route.Editor }
                             if (editorIndex != -1) {
-                                while (backStack.size > editorIndex + 1) {
-                                    backStack.removeAt(backStack.lastIndex)
-                                }
+                                trimSecondaryAfterEditor(editorIndex)
                             }
                         },
                         onExecuteSwitch = { target ->
-                            val editorIndex = backStack.indexOfLast { it is Route.Editor }
-                            if (editorIndex != -1) {
-                                while (backStack.size > editorIndex + 1) {
-                                    backStack.removeAt(backStack.lastIndex)
-                                }
+                            val rawIndex = backStack.indexOfLast { it is Route.Editor }
+                            if (rawIndex != -1) {
+                                val editorIndex = trimSecondaryAfterEditor(rawIndex)
                                 if (target != null) {
                                     backStack[editorIndex] = target
                                 } else {
@@ -249,15 +259,26 @@ fun JuneApp(
 
             val uriHandler = LocalUriHandler.current
 
-            if (pendingWhatsChanged != null || pendingAnnouncement != null) {
+            if (pendingWhatsChanged != null || pendingAnnouncements.isNotEmpty()) {
                 WhatsNewBottomSheet(
                     versionEntry = pendingWhatsChanged,
-                    announcement = pendingAnnouncement,
+                    announcements = pendingAnnouncements,
                     onDismissRequest = {
                         coroutineScope.launch {
                             pendingWhatsChanged?.let { startupManager.dismissWhatsChanged(it.version) }
-                            pendingAnnouncement?.let { startupManager.dismissAnnouncement(it.id) }
+                            if (pendingAnnouncements.isNotEmpty()) {
+                                startupManager.dismissAnnouncements(pendingAnnouncements.map { it.id })
+                            }
                         }
+                    },
+                    onViewFullChangelog = {
+                        coroutineScope.launch {
+                            pendingWhatsChanged?.let { startupManager.dismissWhatsChanged(it.version) }
+                            if (pendingAnnouncements.isNotEmpty()) {
+                                startupManager.dismissAnnouncements(pendingAnnouncements.map { it.id })
+                            }
+                        }
+                        showFullChangelogSheet = true
                     },
                     onAnnouncementAction = { announcement ->
                         coroutineScope.launch {
@@ -269,10 +290,16 @@ fun JuneApp(
                                     onOpenPlus = { plusSheetController.show() }
                                 )
                             }
-                            startupManager.dismissAnnouncement(announcement.id)
+                            startupManager.dismissAnnouncements(pendingAnnouncements.map { it.id })
                             pendingWhatsChanged?.let { startupManager.dismissWhatsChanged(it.version) }
                         }
                     }
+                )
+            }
+
+            if (showFullChangelogSheet) {
+                UpdatesChangelogBottomSheet(
+                    onDismiss = { showFullChangelogSheet = false }
                 )
             }
         }

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.denser.june.core.domain.model.enums.BinRetention
 import com.denser.june.core.domain.model.enums.EditorLayoutDirection
 import com.denser.june.core.domain.model.enums.MapTheme
 import com.denser.june.core.domain.model.enums.ThemeMode
@@ -47,6 +48,8 @@ class JournalPreferencesImpl(
         val AUDIO_COMPRESSION_QUALITY = intPreferencesKey("audio_compression_quality")
         val MAP_THEME_ACCENT_ENABLED = booleanPreferencesKey("map_theme_accent_enabled")
         val LARGE_HOME_CARDS_ENABLED = booleanPreferencesKey("large_home_cards_enabled")
+        val BIN_RETENTION = stringPreferencesKey("bin_retention")
+        val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
         const val DEFAULT_REMINDER_TIME = "21:14"
     }
 
@@ -321,6 +324,24 @@ class JournalPreferencesImpl(
     override suspend fun setLargeHomeCardsEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[LARGE_HOME_CARDS_ENABLED] = enabled
+        }
+    }
+
+    override fun binRetention(): Flow<BinRetention> = dataStore.data
+        .map { preferences -> BinRetention.fromName(preferences[BIN_RETENTION]) }
+
+    override suspend fun setBinRetention(retention: BinRetention) {
+        dataStore.edit { preferences ->
+            preferences[BIN_RETENTION] = retention.name
+        }
+    }
+
+    override fun isHapticFeedbackEnabled(): Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[HAPTIC_FEEDBACK_ENABLED] ?: true }
+
+    override suspend fun setHapticFeedbackEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[HAPTIC_FEEDBACK_ENABLED] = enabled
         }
     }
 }

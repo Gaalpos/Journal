@@ -13,18 +13,22 @@ import com.denser.june.core.di.coreModule
 import com.denser.june.core.domain.model.AppTheme
 import com.denser.june.presentation.navigation.AppNavigator
 import com.denser.june.presentation.navigation.JuneNavigator
+import com.denser.june.presentation.components.journal.JournalFeedStore
 import com.denser.june.presentation.screens.home.journals.JournalsVM
+import com.denser.june.presentation.screens.search.SearchVM
 import com.denser.june.presentation.screens.editor.EditorVM
-import com.denser.june.presentation.screens.home.tags.TagsVM
+import com.denser.june.presentation.screens.home.tags.*
 import com.denser.june.presentation.screens.settings.SettingsVM
 import com.denser.june.presentation.screens.home.timeline.TimelineVM
 import com.denser.june.presentation.screens.settings.screens.sync.SyncVM
+import com.denser.june.presentation.screens.settings.screens.trash.BinPreferencesVM
 import com.denser.june.presentation.screens.settings.screens.trash.BinVM
 import com.denser.june.presentation.screens.settings.screens.reminder.ReminderVM
 import com.denser.june.presentation.screens.settings.screens.vault.VaultVM
 import com.denser.june.presentation.screens.settings.screens.lock.LockSessionVM
 import com.denser.june.presentation.utils.ExternalIntentProcessor
 import com.denser.june.presentation.utils.StartupManager
+import com.denser.june.presentation.utils.UpdateManager
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -61,9 +65,11 @@ val juneModules = module {
             get(), get(), get(), get(), get(), get()
         )
     }
-    single { StartupManager(get(), get()) }
+    single { UpdateManager(get(), get(), get()) }
+    single { StartupManager(get(), get(), get()) }
     singleOf(::ExternalIntentProcessor)
     singleOf(::LockSessionVM)
+    singleOf(::JournalFeedStore)
     viewModelOf(::SettingsVM)
     viewModel { params ->
         EditorVM(
@@ -89,9 +95,12 @@ val juneModules = module {
             repository = get()
         )
     }
+    viewModelOf(::SearchVM)
     viewModelOf(::TagsVM)
+    viewModelOf(::TagDetailVM)
     viewModelOf(::TimelineVM)
     viewModelOf(::BinVM)
+    viewModelOf(::BinPreferencesVM)
     viewModelOf(::VaultVM)
     viewModelOf(::SyncVM)
     viewModelOf(::ReminderVM)

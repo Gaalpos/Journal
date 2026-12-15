@@ -8,6 +8,7 @@ import com.denser.june.core.domain.sync.SyncAnalysis
 import com.denser.june.core.domain.sync.SyncManager
 import com.denser.june.core.domain.sync.SyncManifest
 import com.denser.june.core.sync.fakes.FakeCloudProvider
+import com.denser.june.core.sync.fakes.FakeJournalPreferences
 import com.denser.june.core.sync.fakes.FakeJournalRepository
 import com.denser.june.core.sync.fakes.FakeSongLibraryDao
 import com.denser.june.core.sync.fakes.FakeSyncPreferences
@@ -36,10 +37,12 @@ class SyncTestHarness {
     lateinit var cloud: FakeCloudProvider
     lateinit var repo: FakeJournalRepository
     lateinit var prefs: FakeSyncPreferences
+    lateinit var journalPrefs: FakeJournalPreferences
     lateinit var songDao: FakeSongLibraryDao
     lateinit var mediaDir: File
     lateinit var songMediaDir: File
     lateinit var audioDir: File
+    lateinit var tagMediaDir: File
     lateinit var syncDir: File
     val syncGate = com.denser.june.core.domain.sync.SyncGate()
     lateinit var syncScheduler: FakeSyncScheduler
@@ -50,10 +53,12 @@ class SyncTestHarness {
         cloud = FakeCloudProvider()
         repo = FakeJournalRepository()
         prefs = FakeSyncPreferences()
+        journalPrefs = FakeJournalPreferences()
         songDao = FakeSongLibraryDao()
         mediaDir = createTempDirectory("june_test_media").toFile()
         songMediaDir = createTempDirectory("june_test_song_media").toFile()
         audioDir = createTempDirectory("june_test_audios").toFile()
+        tagMediaDir = createTempDirectory("june_test_tag_media").toFile()
         syncDir = createTempDirectory("june_test_sync").toFile()
         syncScheduler = FakeSyncScheduler()
 
@@ -67,9 +72,11 @@ class SyncTestHarness {
             songLibraryDao = songDao,
             songMediaDir = songMediaDir,
             audioDir = audioDir,
+            tagMediaDir = tagMediaDir,
             syncHashCache = com.denser.june.core.domain.sync.SyncHashCache(syncDir),
             syncDir = syncDir,
-            syncGate = syncGate
+            syncGate = syncGate,
+            journalPrefs = journalPrefs
         )
     }
 
@@ -78,6 +85,7 @@ class SyncTestHarness {
         mediaDir.deleteRecursively()
         songMediaDir.deleteRecursively()
         audioDir.deleteRecursively()
+        tagMediaDir.deleteRecursively()
         syncDir.deleteRecursively()
     }
 

@@ -11,10 +11,14 @@ import com.denser.june.presentation.screens.map.JournalMapScreen
 import com.denser.june.presentation.screens.mood.MoodCheckInScreen
 import com.denser.june.presentation.screens.mood.MoodCheckInVM
 import org.koin.core.parameter.parametersOf
+import com.denser.june.presentation.screens.home.tags.TagDetailScreen
+import com.denser.june.presentation.screens.home.tags.TagDetailVM
+import com.denser.june.presentation.screens.search.SearchScreen
 import com.denser.june.presentation.screens.settings.SettingsScreen
 import com.denser.june.presentation.screens.settings.screens.*
 import com.denser.june.presentation.screens.settings.screens.reminder.ReminderScreen
 import com.denser.june.presentation.screens.settings.screens.sync.SyncScreen
+import com.denser.june.presentation.screens.settings.screens.trash.BinPreferencesScreen
 import com.denser.june.presentation.screens.settings.screens.trash.BinScreen
 import com.denser.june.presentation.screens.settings.screens.vault.VaultScreen
 import com.denser.june.presentation.theme.JuneThemeWrapper
@@ -24,12 +28,28 @@ internal fun EntryProviderScope<Route>.homeAndEditorEntries(
     navigator: AppNavigator,
     fadeTransitionMetadata: Map<String, Any>,
     editorVmForRoute: (Route.Editor) -> EditorVM,
+    tagDetailVmForRoute: (Route.TagDetail) -> TagDetailVM,
     activeEditorVM: () -> EditorVM?,
 ) {
     entry<Route.Home>(
         metadata = SplitPaneScene.primaryPane(SplitScope.Home)
     ) {
         HomeScreen()
+    }
+
+    entry<Route.Search>(
+        metadata = SplitPaneScene.primaryPane(SplitScope.Home) + fadeTransitionMetadata
+    ) {
+        SearchScreen()
+    }
+
+    entry<Route.TagDetail>(
+        metadata = SplitPaneScene.primaryPane(SplitScope.Home)
+    ) { route ->
+        val viewModel = remember(route) { tagDetailVmForRoute(route) }
+        key(route.tagName) {
+            TagDetailScreen(tagName = route.tagName, viewModel = viewModel)
+        }
     }
 
     entry<Route.Editor>(
@@ -139,6 +159,7 @@ internal fun EntryProviderScope<Route>.settingsEntries() {
 
     entry<Route.Vault>(metadata = settingsPaneMetadata) { VaultScreen() }
     entry<Route.Bin>(metadata = settingsPaneMetadata) { BinScreen() }
+    entry<Route.BinPreferences>(metadata = settingsPaneMetadata) { BinPreferencesScreen() }
     entry<Route.SyncSettings>(metadata = settingsPaneMetadata) { SyncScreen() }
     entry<Route.ReminderSettings>(metadata = settingsPaneMetadata) { ReminderScreen() }
     entry<Route.Fonts>(metadata = settingsPaneMetadata) { route ->

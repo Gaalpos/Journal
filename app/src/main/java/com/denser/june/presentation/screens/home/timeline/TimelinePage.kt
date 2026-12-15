@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
@@ -44,7 +43,7 @@ import kotlin.math.abs
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimelinePage(
-    isSelected: Boolean = true,
+    isActive: Boolean = true,
     viewModel: TimelineVM = koinViewModel()
 ) {
     val navigator = koinInject<AppNavigator>()
@@ -66,14 +65,14 @@ fun TimelinePage(
     val monthStripState = rememberLazyListState()
     val yearTextCache = rememberYearCalendarTextCache(startOfWeek)
 
-    BackHandler(enabled = isYearView && isSelected) {
+    BackHandler(enabled = isActive && isYearView) {
         viewModel.closeYearView()
     }
 
     // Home keeps this page composed while another tab is shown; stop playback on leaving,
     // as happened when the page used to be disposed.
-    LaunchedEffect(isSelected) {
-        if (!isSelected) viewModel.pause()
+    LaunchedEffect(isActive) {
+        if (!isActive) viewModel.pause()
     }
 
     val density = LocalDensity.current
@@ -200,7 +199,7 @@ fun TimelinePage(
         pageCount = { Int.MAX_VALUE }
     )
 
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberJuneHaptics()
     var isProgrammaticScroll by remember { mutableStateOf(false) }
 
     LaunchedEffect(pagerState) {
@@ -208,7 +207,7 @@ fun TimelinePage(
             if (!isProgrammaticScroll) {
                 val newMonth = viewModel.getMonthForPage(page)
                 if (newMonth != currentMonth) {
-                    haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    haptics.gestureThreshold()
                     viewModel.onMonthChange(newMonth)
                 }
             }
@@ -276,7 +275,7 @@ fun TimelinePage(
                         targetValue = if (isExpanded) -180f else 0f,
                         label = "Chevron Rotation"
                     )
-                    JuneSelectablePill(
+                    JunePill(
                         label = ym.month.getDisplayName(TextStyle.SHORT, platformLocale),
                         selected = isSelected,
                         onClick = {
@@ -450,7 +449,7 @@ private fun TimelineYearOverlay(
         enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.97f, animationSpec = tween(220)),
         exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.97f, animationSpec = tween(150))
     ) {
-        val haptic = LocalHapticFeedback.current
+        val haptics = rememberJuneHaptics()
         val currentDisplayedYear by rememberUpdatedState(displayedYear)
         val currentIsActive by rememberUpdatedState(visible)
         val yearPagerState = rememberPagerState(
@@ -464,7 +463,7 @@ private fun TimelineYearOverlay(
                 if (currentIsActive && !isProgrammaticYearScroll) {
                     val newYear = getYearForPage(page)
                     if (newYear != currentDisplayedYear) {
-                        haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        haptics.gestureThreshold()
                         onYearChange(newYear)
                     }
                 }

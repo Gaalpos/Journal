@@ -53,6 +53,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.denser.june.core.R
 import com.denser.june.core.media.exif.ExifUtils
+import com.denser.june.presentation.utils.rememberJuneHaptics
 import com.denser.june.core.media.storage.MediaStorageManager
 import com.denser.june.core.utils.toHoursMinutesSeconds
 import com.denser.june.presentation.utils.rememberManagedExoPlayer
@@ -82,7 +83,7 @@ fun JournalMediaItem(
     dragCallbacks: MediaDragCallbacks? = null,
 ) {
     val context = LocalContext.current
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberJuneHaptics()
     val currentPath by rememberUpdatedState(path)
     val currentOperations by rememberUpdatedState(operations)
     val currentDragCallbacks by rememberUpdatedState(dragCallbacks)
@@ -179,7 +180,7 @@ fun JournalMediaItem(
                                     false -> Unit
                                     null -> {
                                         val callbacks = currentDragCallbacks ?: return@awaitEachGesture
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        haptics.longPress()
                                         down.consume()
                                         callbacks.onDragStart(currentPath, toRoot(down.position))
                                         var moved = false
@@ -210,10 +211,14 @@ fun JournalMediaItem(
                             onTap = { operations.onMediaClick?.invoke(path) },
                             onLongPress = { offset ->
                                 if (enableContextMenu) {
+                                    haptics.longPress()
                                     showMenu = true
                                     pressOffset = DpOffset(offset.x.toDp(), offset.y.toDp())
                                 } else {
-                                    operations.onMediaLongClick?.invoke(path)
+                                    operations.onMediaLongClick?.let { longClick ->
+                                        haptics.longPress()
+                                        longClick(path)
+                                    }
                                 }
                             },
                             onPress = { offset ->

@@ -8,14 +8,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.denser.june.core.R
-import com.denser.june.presentation.components.JuneSelectablePill
+import com.denser.june.presentation.components.JunePill
+import com.denser.june.presentation.utils.rememberJuneHaptics
 
 private val StickyYearWidth = 60.dp
 
@@ -31,7 +31,7 @@ fun TimelineYearTrigger(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberJuneHaptics()
 
     Box(
         contentAlignment = Alignment.Center,
@@ -40,7 +40,7 @@ fun TimelineYearTrigger(
             .width(StickyYearWidth)
             .background(MaterialTheme.colorScheme.surface)
             .clickable(role = Role.Button) {
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                haptics.segmentTick()
                 onClick()
             }
     ) {
@@ -61,7 +61,7 @@ fun TimelineYearStrip(
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberJuneHaptics()
 
     val minYear = minOf(1900, selectedYear - 50)
     val maxYear = maxOf(2100, selectedYear + 50)
@@ -77,7 +77,6 @@ fun TimelineYearStrip(
     var isProgrammaticScroll by remember { mutableStateOf(false) }
     var hasSettledInitial by remember { mutableStateOf(false) }
     var lastHapticIndex by remember { mutableIntStateOf(-1) }
-    var lastHapticTime by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(selectedIndex) {
         if (!hasSettledInitial) {
@@ -97,12 +96,8 @@ fun TimelineYearStrip(
         snapshotFlow { listState.firstVisibleItemIndex to listState.isScrollInProgress }
             .collect { (firstIndex, isScrolling) ->
                 if (isScrolling && !isProgrammaticScroll && firstIndex != lastHapticIndex) {
-                    val now = System.currentTimeMillis()
-                    if (now - lastHapticTime >= 35L) {
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        lastHapticTime = now
-                        lastHapticIndex = firstIndex
-                    }
+                    haptics.throttledSegmentTick(35L)
+                    lastHapticIndex = firstIndex
                 }
             }
     }
@@ -160,7 +155,7 @@ fun TimelineYearStrip(
                 val isSelected = year == selectedYear
                 val hideInlineForEdgeStick = isSelected && stickyEdge != StickyEdge.NONE
 
-                JuneSelectablePill(
+                JunePill(
                     label = year.toString(),
                     selected = isSelected,
                     onClick = {
@@ -204,7 +199,7 @@ fun TimelineYearStrip(
                         end = if (isLeft) 14.dp else 16.dp
                     )
             ) {
-                JuneSelectablePill(
+                JunePill(
                     label = selectedYear.toString(),
                     selected = true,
                     onClick = onCloseClick,

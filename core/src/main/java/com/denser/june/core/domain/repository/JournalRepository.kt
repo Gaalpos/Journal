@@ -1,6 +1,8 @@
 package com.denser.june.core.domain.repository
 
-import com.denser.june.core.domain.model.Journal
+import com.denser.june.core.data.database.journal.DeletedTagTombstone
+import com.denser.june.core.domain.model.*
+import com.denser.june.core.domain.model.enums.TagShape
 import kotlinx.coroutines.flow.Flow
 
 interface JournalRepository {
@@ -10,7 +12,8 @@ interface JournalRepository {
         isDraft: Boolean? = null,
         hasLocation: Boolean? = null,
         hasSong: Boolean? = null,
-        hasMedia: Boolean? = null
+        hasMedia: Boolean? = null,
+        hasAudio: Boolean? = null
     ): Flow<List<Journal>>
 
     suspend fun getAllJournals(): List<Journal>
@@ -28,6 +31,7 @@ interface JournalRepository {
     suspend fun softDeleteJournal(id: String)
     suspend fun restoreJournal(id: String)
     suspend fun hardDeleteJournal(id: String)
+    suspend fun hardDeleteJournals(ids: List<String>, createTombstonesForSynced: Boolean = true)
     suspend fun deleteAllJournals()
     suspend fun emptyBin()
     suspend fun restoreAllJournals()
@@ -49,6 +53,25 @@ interface JournalRepository {
     fun getTagSuggestions(query: String): Flow<List<String>>
     fun getUniqueTags(): Flow<List<String>>
     fun getTagCounts(): Flow<Map<String, Int>>
+    fun observeTags(): Flow<List<Tag>>
+    fun observeTagMetadata(): Flow<List<Tag>>
+    fun observeTag(name: String): Flow<Tag?>
+    suspend fun getTagByName(name: String): Tag?
+    suspend fun upsertTag(tag: Tag)
+    suspend fun updateTagCustomization(
+        name: String,
+        displayName: String?,
+        icon: String?,
+        imageFileName: String?,
+        shape: TagShape?
+    )
+    suspend fun upsertTagsFromSync(tags: List<Tag>)
+    suspend fun getVisibleTagsSync(): List<Tag>
+    suspend fun getAllTagImageFileNames(): Set<String>
+    suspend fun getAllTagTombstones(): List<DeletedTagTombstone>
+    suspend fun deleteTagTombstone(name: String)
+    suspend fun deleteTagTombstones(names: List<String>)
+    suspend fun deleteTagFromSync(name: String)
     suspend fun toggleBookmark(id: String)
     suspend fun toggleLock(id: String)
     suspend fun renameTag(oldName: String, newName: String)
@@ -58,4 +81,8 @@ interface JournalRepository {
     suspend fun hasUnsyncedJournals(threshold: Long): Boolean
     fun observeHasTombstones(): Flow<Boolean>
     suspend fun hasTombstones(): Boolean
+    fun observeMaxExplicitTagUpdatedAt(): Flow<Long>
+    suspend fun getMaxExplicitTagUpdatedAt(): Long
+    fun observeHasTagTombstones(): Flow<Boolean>
+    suspend fun hasTagTombstones(): Boolean
 }

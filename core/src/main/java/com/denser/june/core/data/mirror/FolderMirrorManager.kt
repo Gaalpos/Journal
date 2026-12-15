@@ -37,6 +37,7 @@ class FolderMirrorManager(
     private val context: Context,
     private val journalRepo: JournalRepository,
     private val moodRepo: MoodRepository,
+    private val moodOptionsRepo: com.denser.june.core.data.repository.MoodOptionsRepository,
     private val scope: CoroutineScope,
 ) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -67,8 +68,9 @@ class FolderMirrorManager(
                     journalRepo.getJournals(),
                     moodRepo.observeCheckIns(),
                     journalRepo.observeTags(),
+                    moodOptionsRepo.options,
                     manualTrigger
-                ) { journals, checkIns, tags, _ -> Snapshot(uri, journals, checkIns, tags) }
+                ) { journals, checkIns, tags, options, _ -> Snapshot(uri, journals, checkIns, tags, options) }
                     .debounce(DEBOUNCE_MS)
             }
                 // A sync in progress is allowed to finish; the newest change waits and runs next.
@@ -88,12 +90,13 @@ class FolderMirrorManager(
         val journals: List<com.denser.june.core.domain.model.Journal>,
         val checkIns: List<com.denser.june.core.domain.model.MoodCheckIn>,
         val tags: List<com.denser.june.core.domain.model.Tag>,
+        val options: com.denser.june.core.domain.model.MoodOptions,
     )
 
     private suspend fun runSync(snapshot: Snapshot) = mutex.withLock {
         _status.value = FolderSyncStatus.Syncing
         val result = withContext(Dispatchers.IO) {
-            runCatching { mirror.sync(Uri.parse(snapshot.uri), snapshot.journals, snapshot.checkIns, snapshot.tags) }
+            runCatching { mirror.sync(Uri.parse(snapshot.uri), snapshot.journals, snapshot.checkIns, snapshot.tags, snapshot.options) }
         }
         result.onSuccess { report ->
             val now = System.currentTimeMillis()

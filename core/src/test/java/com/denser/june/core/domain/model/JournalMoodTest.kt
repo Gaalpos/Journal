@@ -31,17 +31,20 @@ class JournalMoodTest {
 
     @Test
     fun moodChangesContentHash() {
-        val withMood = journal(JournalMood.of(MoodValence.Pleasant, listOf(Emotion.Happy), listOf(MoodFactor.Sport)))
+        val withMood = journal(JournalMood.of(MoodValence.Pleasant, listOf(Emotion.Happy.name), listOf(MoodFactor.Sport.name)))
         assertNotEquals(journal().computeContentHash(), withMood.computeContentHash())
     }
 
     @Test
-    fun moodRoundTripsAndSkipsUnknownNames() {
-        val mood = JournalMood(valence = 1, emotions = listOf("Happy", "FromTheFuture"), factors = listOf("Sport"))
+    fun moodRoundTripsAndResolvesOptions() {
+        val mood = JournalMood(valence = 1, emotions = listOf("Happy", "c_mine"), factors = listOf("Sport"))
         val decoded = json.decodeFromString(Journal.serializer(), json.encodeToString(Journal.serializer(), journal(mood)))
         assertEquals(mood, decoded.mood)
-        assertEquals(listOf(Emotion.Happy), decoded.mood!!.emotionList)
-        assertEquals(listOf(MoodFactor.Sport), decoded.mood!!.factorList)
+        val options = MoodOptions()
+        assertEquals(Emotion.Happy.emoji, options.emotion("Happy").emoji)
+        assertEquals(false, options.emotion("c_mine").isBuiltIn)
+        assertEquals(Emotion.entries.size, options.emotions.size)
+        assertEquals(listOf("Sport"), options.factors(decoded.mood!!.factors).map { it.id })
     }
 
     @Test

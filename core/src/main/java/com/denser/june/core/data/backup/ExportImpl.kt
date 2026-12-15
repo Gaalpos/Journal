@@ -22,12 +22,16 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
+import com.denser.june.core.data.repository.MoodOptionsRepository
+import com.denser.june.core.data.repository.MoodRepository
 import java.util.zip.ZipOutputStream
 
 class ExportImpl(
     private val journalRepo: JournalRepository,
     private val settingsBackupRepo: SettingsBackupRepo,
-    private val context: Context
+    private val context: Context,
+    private val moodRepo: MoodRepository,
+    private val moodOptionsRepo: MoodOptionsRepository,
 ) : ExportRepo {
 
     private val delegate by lazy {
@@ -35,7 +39,9 @@ class ExportImpl(
             journalRepo = journalRepo,
             settingsBackupRepo = settingsBackupRepo,
             filesDir = context.filesDir,
-            cacheDir = context.cacheDir
+            cacheDir = context.cacheDir,
+            moodRepo = moodRepo,
+            moodOptionsRepo = moodOptionsRepo
         )
     }
 
@@ -77,11 +83,16 @@ internal class BackupExporter(
     private val journalRepo: JournalRepository,
     private val settingsBackupRepo: SettingsBackupRepo,
     private val filesDir: File,
-    private val cacheDir: File
+    private val cacheDir: File,
+    private val moodRepo: MoodRepository? = null,
+    private val moodOptionsRepo: MoodOptionsRepository? = null,
 ) {
+    /** Full backups hold every entry: locked ones (they stay locked) and ones in the Bin too. */
+    private suspend fun backupJournals() = journalRepo.getAllJournalsIncludeDeletedSync()
+
 
     suspend fun getPreBackupCounts(): PreBackupCounts = withContext(Dispatchers.IO) {
-        val journals = journalRepo.getAllJournals()
+        val journals = backupJournals()
         val mediaCount = journals.flatMap { it.images }.map { File(it).name }.distinct().size
         val audiosCount = journals.flatMap { it.audios }.map { File(it.path).name }.distinct().size
         val songCount = journals.mapNotNull { it.songDetails }.flatMap {
@@ -125,7 +136,7 @@ internal class BackupExporter(
                 "ExportImpl",
                 "Starting export process. Include media: $includeMedia, includeAudios: $includeAudios, includeSongFiles: $includeSongFiles, includeSettings: $includeSettings, includeMapKeys: $includeMapKeys"
             )
-            val journals = journalRepo.getAllJournals()
+            val journals = backupJournals()
 
             AppLogger.d(AppLogger.Category.BACKUP, "ExportImpl", "Found ${journals.size} journals to export")
 
@@ -445,6 +456,22 @@ internal class BackupExporter(
                     AppLogger.d(AppLogger.Category.BACKUP, "ExportImpl", "Packed $packedSongCount song files")
                 }
 
+                // Mood check-ins and the user's feelings and reasons.
+                moodRepo?.let { repo ->
+                    runCatching {
+                        zos.putNextEntry(ZipEntry(BackupPaths.MOODS))
+                        zos.write(repo.exportJson().toByteArray(Charsets.UTF_8))
+                        zos.closeEntry()
+                    }.onFailure { AppLogger.e(AppLogger.Category.BACKUP, "ExportImpl", "Failed to pack moods", it) }
+                }
+                moodOptionsRepo?.let { repo ->
+                    runCatching {
+                        zos.putNextEntry(ZipEntry(BackupPaths.MOOD_OPTIONS))
+                        zos.write(repo.exportJson().toByteArray(Charsets.UTF_8))
+                        zos.closeEntry()
+                    }.onFailure { AppLogger.e(AppLogger.Category.BACKUP, "ExportImpl", "Failed to pack mood options", it) }
+                }
+
                 if (includeSettings) {
                     try {
                         val settingsJsonResult = settingsBackupRepo.exportSettingsJson(includeMapKeys)
@@ -740,4 +767,9 @@ internal class BackupExporter(
     } catch (_: Exception) {
         ""
     }
+}
+
+internal object BackupPaths {
+    const val MOODS = "moods/checkins.json"
+    const val MOOD_OPTIONS = "moods/options.json"
 }

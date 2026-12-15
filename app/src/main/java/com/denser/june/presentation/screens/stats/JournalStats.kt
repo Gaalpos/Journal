@@ -1,6 +1,5 @@
 package com.denser.june.presentation.screens.stats
 
-import com.denser.june.core.domain.model.Emotion
 import com.denser.june.core.domain.model.Journal
 import com.denser.june.core.domain.model.MoodCheckIn
 import com.denser.june.core.domain.model.MoodValence
@@ -46,7 +45,8 @@ data class JournalStats(
     val topSpaces: List<RankedItem> = emptyList(),
     val topPlaces: List<RankedItem> = emptyList(),
     val moodCounts: Map<MoodValence, Int> = emptyMap(),
-    val topEmotions: List<Pair<Emotion, Int>> = emptyList(),
+    /** Emotion ids ([com.denser.june.core.domain.model.MoodOption]) and how often. */
+    val topEmotions: List<Pair<String, Int>> = emptyList(),
 ) {
     val averageWords: Int get() = if (entryCount == 0) 0 else wordCount / entryCount
     val moodTotal: Int get() = moodCounts.values.sum()
@@ -138,7 +138,7 @@ data class JournalStats(
             val entryMoods = inRange.mapNotNull { it.mood }
             val moodCounts = (periodCheckIns.map { it.valence } + entryMoods.map { it.valenceLevel })
                 .groupingBy { it }.eachCount()
-            val topEmotions = (periodCheckIns.flatMap { it.emotions } + entryMoods.flatMap { it.emotionList })
+            val topEmotions = (periodCheckIns.flatMap { it.emotions } + entryMoods.flatMap { it.emotions })
                 .groupingBy { it }.eachCount()
                 .entries.sortedByDescending { it.value }.take(TOP_N).map { it.key to it.value }
 

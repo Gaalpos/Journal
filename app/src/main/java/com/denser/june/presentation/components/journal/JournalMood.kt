@@ -58,20 +58,21 @@ fun JournalMoodItem(
                         color = accent
                     )
                 }
-                val emotions = mood.emotionList
+                val options = com.denser.june.presentation.screens.mood.rememberMoodOptions()
+                val emotions = options.emotions(mood.emotions)
                 if (emotions.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         emotions.forEach { emotion ->
-                            MoodTag("${emotion.emoji} ${stringResource(emotion.label)}", MaterialTheme.colorScheme.surface)
+                            MoodTag("${emotion.emoji} ${emotion.label(androidx.compose.ui.platform.LocalContext.current)}", MaterialTheme.colorScheme.surface)
                         }
                     }
                 }
-                val factors = mood.factorList
+                val factors = options.factors(mood.factors)
                 if (factors.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         factors.forEach { factor ->
                             MoodTag(
-                                "${factor.emoji} ${stringResource(factor.label)}",
+                                "${factor.emoji} ${factor.label(androidx.compose.ui.platform.LocalContext.current)}",
                                 MaterialTheme.colorScheme.surfaceContainerHighest
                             )
                         }
@@ -113,9 +114,10 @@ fun JournalMoodPill(mood: JournalMood?, modifier: Modifier = Modifier) {
     if (mood == null) return
     val valence = mood.valenceLevel
     val accent = Color(valence.color)
-    val emotions = mood.emotionList
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val emotions = com.denser.june.presentation.screens.mood.rememberMoodOptions().emotions(mood.emotions)
     val text = if (emotions.isEmpty()) stringResource(valence.label)
-    else emotions.map { stringResource(it.label) }.joinToString(", ")
+    else emotions.joinToString(", ") { it.label(context) }
     Surface(
         shape = RoundedCornerShape(50),
         color = accent.copy(alpha = 0.22f),

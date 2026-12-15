@@ -21,6 +21,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import com.denser.june.core.domain.sync.SyncGate
 import java.io.File
+import com.denser.june.core.data.repository.MoodOptionsRepository
+import com.denser.june.core.data.repository.MoodRepository
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -30,6 +32,8 @@ class RestoreImpl(
     private val songLibraryDao: SongLibraryDao,
     private val settingsBackupRepo: SettingsBackupRepo,
     private val context: Context,
+    private val moodRepo: MoodRepository,
+    private val moodOptionsRepo: MoodOptionsRepository,
     private val syncGate: SyncGate = SyncGate()
 ) : RestoreRepo {
 
@@ -40,6 +44,8 @@ class RestoreImpl(
             settingsBackupRepo = settingsBackupRepo,
             filesDir = context.filesDir,
             syncGate = syncGate,
+            moodRepo = moodRepo,
+            moodOptionsRepo = moodOptionsRepo,
             openInputStream = { path ->
                 val directFile = File(path)
                 if (directFile.exists() && directFile.isFile) {
@@ -63,6 +69,8 @@ internal class BackupRestorer(
     private val settingsBackupRepo: SettingsBackupRepo,
     private val filesDir: File,
     private val syncGate: SyncGate = SyncGate(),
+    private val moodRepo: MoodRepository? = null,
+    private val moodOptionsRepo: MoodOptionsRepository? = null,
     private val openInputStream: (String) -> InputStream?
 ) {
 
@@ -86,6 +94,8 @@ internal class BackupRestorer(
                 val journalsList = mutableListOf<Journal>()
                 var restoredTagsPayload: TagsSyncPayload? = null
                 var settingsJson: String? = null
+                var moodsJson: String? = null
+                var moodOptionsJson: String? = null
                 var isLegacy = false
                 var isMarkdown = false
 
@@ -165,7 +175,11 @@ internal class BackupRestorer(
                                     }
                                 }
                                 else -> {
-                                    if (entryName == "settings.json" || entryName == "settings/settings.json") {
+                                    if (entryName == BackupPaths.MOODS) {
+                                        moodsJson = String(zis.readBytes(), Charsets.UTF_8)
+                                    } else if (entryName == BackupPaths.MOOD_OPTIONS) {
+                                        moodOptionsJson = String(zis.readBytes(), Charsets.UTF_8)
+                                    } else if (entryName == "settings.json" || entryName == "settings/settings.json") {
                                         settingsJson = String(zis.readBytes(), Charsets.UTF_8)
                                         AppLogger.d(AppLogger.Category.BACKUP, TAG, "Detected settings.json in backup archive")
                                     } else if (entryName == "tags.json") {
@@ -226,6 +240,11 @@ internal class BackupRestorer(
                     }
                 }
 
+                // Feelings and reasons first, so restored check-ins find their names.
+                moodOptionsJson?.let { json -> moodOptionsRepo?.importJson(json) }
+                val restoredMoods = moodsJson?.let { json -> moodRepo?.importJson(json) } ?: 0
+                if (restoredMoods > 0) AppLogger.d(AppLogger.Category.BACKUP, TAG, "Restored $restoredMoods mood check-ins")
+
                 var settingsRestored = false
                 if (settingsJson != null) {
                     val restoreResult = settingsBackupRepo.restoreSettingsJson(settingsJson)
@@ -237,7 +256,7 @@ internal class BackupRestorer(
                     }
                 }
 
-                if (journalsList.isEmpty() && !settingsRestored && restoredTagsPayload == null) {
+                if (journalsList.isEmpty() && !settingsRestored && restoredTagsPayload == null && moodsJson == null) {
                     AppLogger.e(AppLogger.Category.BACKUP, TAG, "No journals, tags, or settings found in backup file to restore")
                     return@holdWhile Result.failure(RestoreException.InvalidFile)
                 }
@@ -256,7 +275,7 @@ internal class BackupRestorer(
                     journalsList.forEachIndexed { idx, journal ->
                         val updatedJournal = remapMediaPaths(journal, extractedMediaMap, mediaDir, audioDir, songLibraryDir, songArtDir)
                         val existing = journalRepo.getJournalById(updatedJournal.id)
-                        val journalToSave = if (existing != null) {
+                        val merged = if (existing != null) {
                             updatedJournal.copy(
                                 cloudId = existing.cloudId,
                                 syncedAt = existing.syncedAt,
@@ -265,6 +284,8 @@ internal class BackupRestorer(
                         } else {
                             updatedJournal
                         }
+                        // Locked entries never go to the cloud.
+                        val journalToSave = if (merged.isLocked) merged.copy(cloudId = null, syncedAt = null) else merged
                         val id = journalRepo.insertJournal(journalToSave)
 
                         journalToSave.songDetails?.let { song ->

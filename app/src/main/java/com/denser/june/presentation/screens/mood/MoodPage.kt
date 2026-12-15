@@ -204,7 +204,7 @@ private fun InsightsCard(insights: MoodInsights) {
                     InsightTitle(stringResource(R.string.mood_top_emotions))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         insights.topEmotions.forEach { (emotion, count) ->
-                            CountPill("${emotion.emoji} ${stringResource(emotion.label)}", count)
+                            CountPill("${emotion.emoji} ${emotion.displayName()}", count)
                         }
                     }
                 }
@@ -215,7 +215,7 @@ private fun InsightsCard(insights: MoodInsights) {
                     InsightTitle(stringResource(R.string.mood_top_factors))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         insights.topFactors.forEach { (factor, count) ->
-                            CountPill("${factor.emoji} ${stringResource(factor.label)}", count)
+                            CountPill("${factor.emoji} ${factor.displayName()}", count)
                         }
                     }
                 }
@@ -226,7 +226,7 @@ private fun InsightsCard(insights: MoodInsights) {
                     if (insights.liftingFactors.isNotEmpty()) {
                         PatternBox(
                             title = stringResource(R.string.mood_lifts_you),
-                            items = insights.liftingFactors.map { "${it.emoji} ${stringResource(it.label)}" },
+                            items = insights.liftingFactors.map { "${it.emoji} ${it.displayName()}" },
                             color = Color(MoodValence.Pleasant.color),
                             modifier = Modifier.weight(1f)
                         )
@@ -234,7 +234,7 @@ private fun InsightsCard(insights: MoodInsights) {
                     if (insights.weighingFactors.isNotEmpty()) {
                         PatternBox(
                             title = stringResource(R.string.mood_weighs_on_you),
-                            items = insights.weighingFactors.map { "${it.emoji} ${stringResource(it.label)}" },
+                            items = insights.weighingFactors.map { "${it.emoji} ${it.displayName()}" },
                             color = Color(MoodValence.VeryUnpleasant.color),
                             modifier = Modifier.weight(1f)
                         )
@@ -326,18 +326,20 @@ private fun CheckInCard(checkIn: MoodCheckIn, is24Hour: Boolean, onClick: () -> 
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                val moodOptions = rememberMoodOptions()
+                val optionContext = androidx.compose.ui.platform.LocalContext.current
                 if (checkIn.emotions.isNotEmpty()) {
                     Text(
-                        text = checkIn.emotions.map { "${it.emoji} ${stringResource(it.label)}" }.joinToString("  "),
+                        text = moodOptions.emotions(checkIn.emotions).joinToString("  ") { "${it.emoji} ${it.label(optionContext)}" },
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 if (checkIn.factors.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        checkIn.factors.forEach { factor ->
+                        moodOptions.factors(checkIn.factors).forEach { factor ->
                             Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                                 Text(
-                                    "${factor.emoji} ${stringResource(factor.label)}",
+                                    "${factor.emoji} ${factor.label(optionContext)}",
                                     style = MaterialTheme.typography.labelMedium,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
@@ -359,14 +361,17 @@ private fun CheckInCard(checkIn: MoodCheckIn, is24Hour: Boolean, onClick: () -> 
     }
 }
 
+private val MIN_SCORE = MoodValence.entries.first().score
+private val MAX_SCORE = MoodValence.entries.last().score
+
 /** Nearest feeling for an average score. */
 private fun valenceFor(score: Double): MoodValence =
-    MoodValence.fromScore(Math.round(score).toInt().coerceIn(-2, 2))
+    MoodValence.fromScore(Math.round(score).toInt().coerceIn(MIN_SCORE, MAX_SCORE))
 
 /** Blends between the feelings' colours for an average score. */
 private fun scoreColor(score: Double): Color {
-    val clamped = score.coerceIn(-2.0, 2.0) + 2.0
-    val lower = floor(clamped).toInt().coerceAtMost(3)
+    val clamped = score.coerceIn(MIN_SCORE.toDouble(), MAX_SCORE.toDouble()) - MIN_SCORE
+    val lower = floor(clamped).toInt().coerceAtMost(MoodValence.entries.size - 2)
     val from = Color(MoodValence.entries[lower].color)
     val to = Color(MoodValence.entries[lower + 1].color)
     return lerp(from, to, (clamped - lower).toFloat()).copy(alpha = 0.45f)

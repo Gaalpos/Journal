@@ -11,8 +11,9 @@ data class MoodCheckIn(
     val dateTime: Long,
     val kind: MoodKind,
     val valence: MoodValence,
-    val emotions: List<Emotion>,
-    val factors: List<MoodFactor>,
+    /** [MoodOption] ids. */
+    val emotions: List<String>,
+    val factors: List<String>,
     val note: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
@@ -25,13 +26,15 @@ enum class MoodKind(@param:StringRes val label: Int) {
     Day(R.string.mood_kind_day),
 }
 
-/** Overall feeling, from very unpleasant to very pleasant. */
+/** Overall feeling, from very bad to supercharged. */
 enum class MoodValence(val score: Int, val emoji: String, @param:StringRes val label: Int, val color: Long) {
     VeryUnpleasant(-2, "😞", R.string.mood_valence_very_unpleasant, 0xFF7E57C2),
     Unpleasant(-1, "🙁", R.string.mood_valence_unpleasant, 0xFF5C8FD6),
     Neutral(0, "😐", R.string.mood_valence_neutral, 0xFF8E9AA6),
     Pleasant(1, "🙂", R.string.mood_valence_pleasant, 0xFF4CAF7D),
-    VeryPleasant(2, "😄", R.string.mood_valence_very_pleasant, 0xFFF2A93B);
+    VeryPleasant(2, "😄", R.string.mood_valence_very_pleasant, 0xFFF2A93B),
+    /** Above very good: full of energy. */
+    Supercharged(3, "⭐", R.string.mood_valence_supercharged, 0xFFFFD23F);
 
     companion object {
         fun fromScore(score: Int): MoodValence =
@@ -39,7 +42,7 @@ enum class MoodValence(val score: Int, val emoji: String, @param:StringRes val l
     }
 }
 
-/** [pleasantness] is +1 for pleasant emotions, -1 for unpleasant ones and 0 for mixed. */
+/** Built-in emotions. [pleasantness] is +1 for pleasant emotions, -1 for unpleasant ones and 0 for mixed. */
 enum class Emotion(val emoji: String, @param:StringRes val label: Int, val pleasantness: Int) {
     Happy("😊", R.string.emotion_happy, 1),
     Grateful("🙏", R.string.emotion_grateful, 1),
@@ -67,7 +70,7 @@ enum class Emotion(val emoji: String, @param:StringRes val label: Int, val pleas
     Angry("😠", R.string.emotion_angry, -1),
 }
 
-/** What is making you feel this way. */
+/** Built-in reasons: what is making you feel this way. */
 enum class MoodFactor(val emoji: String, @param:StringRes val label: Int) {
     Work("💼", R.string.mood_factor_work),
     Studies("📚", R.string.mood_factor_studies),
@@ -92,8 +95,7 @@ enum class MoodFactor(val emoji: String, @param:StringRes val label: Int) {
 
 /**
  * A mood attached to a journal entry, like its images or location. Emotions and factors
- * are kept as enum names so unknown ones (from a newer app version) are skipped, not lost
- * on read.
+ * are [MoodOption] ids: built-in enum names or the user's own.
  */
 @Serializable
 data class JournalMood(
@@ -102,16 +104,12 @@ data class JournalMood(
     val factors: List<String> = emptyList(),
 ) {
     val valenceLevel: MoodValence get() = MoodValence.fromScore(valence)
-    val emotionList: List<Emotion>
-        get() = emotions.mapNotNull { name -> Emotion.entries.firstOrNull { it.name == name } }
-    val factorList: List<MoodFactor>
-        get() = factors.mapNotNull { name -> MoodFactor.entries.firstOrNull { it.name == name } }
 
     companion object {
-        fun of(valence: MoodValence, emotions: List<Emotion>, factors: List<MoodFactor>) = JournalMood(
+        fun of(valence: MoodValence, emotions: List<String>, factors: List<String>) = JournalMood(
             valence = valence.score,
-            emotions = emotions.map { it.name },
-            factors = factors.map { it.name },
+            emotions = emotions,
+            factors = factors,
         )
     }
 }

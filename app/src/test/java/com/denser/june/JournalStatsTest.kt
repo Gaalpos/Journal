@@ -71,7 +71,7 @@ class JournalStatsTest {
 
     @Test
     fun wordsTagsTimeOfDayAndMood() {
-        val mood = JournalMood.of(MoodValence.Pleasant, listOf(Emotion.entries.first()), emptyList())
+        val mood = JournalMood.of(MoodValence.Pleasant, listOf(Emotion.entries.first().name), emptyList())
         val journals = listOf(
             entry("a", today, hour = 8, content = "**Hello** world, it's a good day", tags = listOf("@Laura", "#work"), mood = mood),
             entry("b", today.minusDays(1), hour = 23, content = "one two", tags = listOf("@Laura", "@Mateo")),

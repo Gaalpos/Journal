@@ -3,9 +3,7 @@ package com.denser.june.presentation.screens.mood
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.denser.june.core.data.repository.MoodRepository
-import com.denser.june.core.domain.model.Emotion
 import com.denser.june.core.domain.model.MoodCheckIn
-import com.denser.june.core.domain.model.MoodFactor
 import com.denser.june.core.domain.model.MoodKind
 import com.denser.june.core.domain.model.MoodValence
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,8 +22,9 @@ data class MoodCheckInUiState(
     /** Only used for [MoodKind.Day]: 0 = today, 1 = yesterday. */
     val daysAgo: Int = 0,
     val valence: MoodValence? = null,
-    val emotions: List<Emotion> = emptyList(),
-    val factors: List<MoodFactor> = emptyList(),
+    /** [com.denser.june.core.domain.model.MoodOption] ids. */
+    val emotions: List<String> = emptyList(),
+    val factors: List<String> = emptyList(),
     val note: String = "",
 ) {
     val canSave: Boolean get() = valence != null && !isLoading
@@ -72,11 +71,11 @@ class MoodCheckInVM(
     fun setValence(valence: MoodValence) = _state.update { it.copy(valence = valence) }
     fun setNote(note: String) = _state.update { it.copy(note = note) }
 
-    fun toggleEmotion(emotion: Emotion) = _state.update {
+    fun toggleEmotion(emotion: String) = _state.update {
         it.copy(emotions = if (emotion in it.emotions) it.emotions - emotion else it.emotions + emotion)
     }
 
-    fun toggleFactor(factor: MoodFactor) = _state.update {
+    fun toggleFactor(factor: String) = _state.update {
         it.copy(factors = if (factor in it.factors) it.factors - factor else it.factors + factor)
     }
 

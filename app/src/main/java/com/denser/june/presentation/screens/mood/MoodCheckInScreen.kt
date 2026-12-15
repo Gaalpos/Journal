@@ -27,8 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.denser.june.core.R
-import com.denser.june.core.domain.model.Emotion
-import com.denser.june.core.domain.model.MoodFactor
 import com.denser.june.core.domain.model.MoodKind
 import com.denser.june.core.domain.model.MoodValence
 import com.denser.june.presentation.navigation.AppNavigator

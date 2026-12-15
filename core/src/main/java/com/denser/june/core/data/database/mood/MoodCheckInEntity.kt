@@ -3,16 +3,11 @@ package com.denser.june.core.data.database.mood
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.denser.june.core.domain.model.Emotion
 import com.denser.june.core.domain.model.MoodCheckIn
-import com.denser.june.core.domain.model.MoodFactor
 import com.denser.june.core.domain.model.MoodKind
 import com.denser.june.core.domain.model.MoodValence
 
-/**
- * Emotions and factors are stored as comma-separated enum names, so new ones can be
- * added later without a migration; unknown names are skipped when reading.
- */
+/** Emotions and factors are stored as comma-separated [MoodOption] ids. */
 @Entity(tableName = "mood_checkins", indices = [Index("dateTime")])
 data class MoodCheckInEntity(
     @PrimaryKey val id: String,
@@ -31,8 +26,8 @@ fun MoodCheckInEntity.toDomain() = MoodCheckIn(
     dateTime = dateTime,
     kind = MoodKind.entries.firstOrNull { it.name == kind } ?: MoodKind.Moment,
     valence = MoodValence.fromScore(valence),
-    emotions = emotions.split(',').mapNotNull { name -> Emotion.entries.firstOrNull { it.name == name } },
-    factors = factors.split(',').mapNotNull { name -> MoodFactor.entries.firstOrNull { it.name == name } },
+    emotions = emotions.split(',').filter { it.isNotBlank() },
+    factors = factors.split(',').filter { it.isNotBlank() },
     note = note,
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -43,8 +38,8 @@ fun MoodCheckIn.toEntity() = MoodCheckInEntity(
     dateTime = dateTime,
     kind = kind.name,
     valence = valence.score,
-    emotions = emotions.joinToString(",") { it.name },
-    factors = factors.joinToString(",") { it.name },
+    emotions = emotions.joinToString(","),
+    factors = factors.joinToString(","),
     note = note?.takeIf { it.isNotBlank() },
     createdAt = createdAt,
     updatedAt = updatedAt,

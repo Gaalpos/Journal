@@ -3,9 +3,9 @@ package com.denser.june.presentation.screens.mood
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.denser.june.core.data.repository.MoodRepository
-import com.denser.june.core.domain.model.Emotion
+import com.denser.june.core.domain.model.MoodOption
+import com.denser.june.core.domain.model.MoodOptions
 import com.denser.june.core.domain.model.MoodCheckIn
-import com.denser.june.core.domain.model.MoodFactor
 import com.denser.june.core.domain.model.MoodKind
 import com.denser.june.core.utils.toLocalDate
 import kotlinx.coroutines.Dispatchers
@@ -23,11 +23,11 @@ data class MoodDayScore(val date: LocalDate, val score: Double?)
 
 data class MoodInsights(
     val lastSevenDays: List<MoodDayScore>,
-    val topEmotions: List<Pair<Emotion, Int>>,
-    val topFactors: List<Pair<MoodFactor, Int>>,
+    val topEmotions: List<Pair<MoodOption, Int>>,
+    val topFactors: List<Pair<MoodOption, Int>>,
     /** Factors whose check-ins are, on average, clearly pleasant / unpleasant. */
-    val liftingFactors: List<MoodFactor>,
-    val weighingFactors: List<MoodFactor>,
+    val liftingFactors: List<MoodOption>,
+    val weighingFactors: List<MoodOption>,
 )
 
 data class MoodUiState(
@@ -36,21 +36,24 @@ data class MoodUiState(
     val insights: MoodInsights? = null,
 )
 
-class MoodVM(repository: MoodRepository) : ViewModel() {
+class MoodVM(
+    repository: MoodRepository,
+    optionsRepo: com.denser.june.core.data.repository.MoodOptionsRepository,
+) : ViewModel() {
 
-    val state: StateFlow<MoodUiState> = repository.observeCheckIns()
-        .map { checkIns ->
+    val state: StateFlow<MoodUiState> = kotlinx.coroutines.flow.combine(repository.observeCheckIns(), optionsRepo.options) { c, o -> c to o }
+        .map { (checkIns, options) ->
             MoodUiState(
                 isLoading = false,
                 days = checkIns.groupBy { it.dateTime.toLocalDate() }
                     .map { (date, list) -> MoodDay(date, list) },
-                insights = if (checkIns.isEmpty()) null else buildInsights(checkIns),
+                insights = if (checkIns.isEmpty()) null else buildInsights(checkIns, options),
             )
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MoodUiState())
 
-    private fun buildInsights(checkIns: List<MoodCheckIn>): MoodInsights {
+    private fun buildInsights(checkIns: List<MoodCheckIn>, options: MoodOptions): MoodInsights {
         val today = LocalDate.now()
         val byDay = checkIns.groupBy { it.dateTime.toLocalDate() }
         val lastSevenDays = (6 downTo 0).map { ago ->
@@ -65,9 +68,9 @@ class MoodVM(repository: MoodRepository) : ViewModel() {
 
         val recent = checkIns.filter { !it.dateTime.toLocalDate().isBefore(today.minusDays(29)) }
         val topEmotions = recent.flatMap { it.emotions }.groupingBy { it }.eachCount()
-            .entries.sortedByDescending { it.value }.take(6).map { it.key to it.value }
+            .entries.sortedByDescending { it.value }.take(6).map { options.emotion(it.key) to it.value }
         val topFactors = recent.flatMap { it.factors }.groupingBy { it }.eachCount()
-            .entries.sortedByDescending { it.value }.take(6).map { it.key to it.value }
+            .entries.sortedByDescending { it.value }.take(6).map { options.factor(it.key) to it.value }
 
         val factorAverages = checkIns
             .flatMap { checkIn -> checkIn.factors.map { it to checkIn.valence.score } }
@@ -75,9 +78,9 @@ class MoodVM(repository: MoodRepository) : ViewModel() {
             .filterValues { it.size >= 2 }
             .mapValues { it.value.average() }
         val lifting = factorAverages.filterValues { it >= 0.75 }
-            .entries.sortedByDescending { it.value }.take(3).map { it.key }
+            .entries.sortedByDescending { it.value }.take(3).map { options.factor(it.key) }
         val weighing = factorAverages.filterValues { it <= -0.75 }
-            .entries.sortedBy { it.value }.take(3).map { it.key }
+            .entries.sortedBy { it.value }.take(3).map { options.factor(it.key) }
 
         return MoodInsights(lastSevenDays, topEmotions, topFactors, lifting, weighing)
     }

@@ -469,9 +469,11 @@ private fun MoodCard(stats: JournalStats) {
         if (stats.topEmotions.isNotEmpty()) {
             Text(stringResource(R.string.stats_top_emotions), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val max = stats.topEmotions.first().second.coerceAtLeast(1)
-            stats.topEmotions.forEach { (emotion, count) ->
+            val moodOptions = com.denser.june.presentation.screens.mood.rememberMoodOptions()
+            stats.topEmotions.forEach { (emotionId, count) ->
+                val emotion = moodOptions.emotion(emotionId)
                 ProportionRow(
-                    label = "${emotion.emoji}  ${stringResource(emotion.label)}",
+                    label = "${emotion.emoji}  ${emotion.label(androidx.compose.ui.platform.LocalContext.current)}",
                     count = count,
                     fraction = count.toFloat() / max,
                     color = MaterialTheme.colorScheme.tertiary

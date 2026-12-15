@@ -70,7 +70,8 @@ val coreModule = module {
     single { get<JournalDatabase>().songLibraryDao() }
     single { get<JournalDatabase>().moodDao() }
     single { com.denser.june.core.data.repository.MoodRepository(get()) }
-    single { com.denser.june.core.data.mirror.FolderMirrorManager(get(), get(), get(), get(named("ApplicationScope"))) }
+    single { com.denser.june.core.data.repository.MoodOptionsRepository(get()) }
+    single { com.denser.june.core.data.mirror.FolderMirrorManager(get(), get(), get(), get(), get(named("ApplicationScope"))) }
 
     singleOf(::SyncGate)
     singleOf(::ExportImpl).bind<ExportRepo>()

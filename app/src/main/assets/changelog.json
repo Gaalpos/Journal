@@ -1,5 +1,14 @@
 [
   {
+    "version": "v2.4.5",
+    "date": "2026-12-15",
+    "changes": [
+      "Mood levels renamed to Very bad, Bad, Okay, Good and Very good, plus a new level above them: Supercharged ⭐.",
+      "Add your own feelings and reasons, and change the name or emoji of any of them. Long-press a chip to edit it, or use Edit to hide or show them.",
+      "Backups now include everything: mood check-ins, your feelings and reasons, locked entries and entries in the Bin."
+    ]
+  },
+  {
     "version": "v2.4.4",
     "date": "2026-12-15",
     "changes": [

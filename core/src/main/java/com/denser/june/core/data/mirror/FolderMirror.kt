@@ -8,6 +8,7 @@ import com.denser.june.core.domain.model.Journal
 import com.denser.june.core.domain.model.JournalMood
 import com.denser.june.core.domain.model.MoodCheckIn
 import com.denser.june.core.domain.model.MoodKind
+import com.denser.june.core.domain.model.MoodOptions
 import com.denser.june.core.domain.model.Tag
 import com.denser.june.core.domain.sync.toSyncRecord
 import com.denser.june.core.media.storage.TagMediaStorage
@@ -58,12 +59,16 @@ class FolderMirror(private val context: Context) {
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
     private val indexFile = File(context.filesDir, "folder_mirror/index.json")
     private val resolver = context.contentResolver
+    private var moodOptions = MoodOptions()
+
+    private fun optionText(option: com.denser.june.core.domain.model.MoodOption) = "${option.emoji} ${option.label(context)}"
 
     fun resetIndex() {
         indexFile.delete()
     }
 
-    fun sync(treeUri: Uri, journals: List<Journal>, checkIns: List<MoodCheckIn>, tags: List<Tag>): Report {
+    fun sync(treeUri: Uri, journals: List<Journal>, checkIns: List<MoodCheckIn>, tags: List<Tag>, moodOptions: MoodOptions): Report {
+        this.moodOptions = moodOptions
         val folder = Folder(treeUri)
         val root = folder.root
 
@@ -186,11 +191,11 @@ class FolderMirror(private val context: Context) {
     private fun moodLine(mood: JournalMood): String {
         val valence = mood.valenceLevel
         val parts = mutableListOf("**${context.getString(com.denser.june.core.R.string.mood_tab)}:** ${valence.emoji} ${context.getString(valence.label)}")
-        mood.emotionList.takeIf { it.isNotEmpty() }?.let { list ->
-            parts += list.joinToString(", ") { "${it.emoji} ${context.getString(it.label)}" }
+        moodOptions.emotions(mood.emotions).takeIf { it.isNotEmpty() }?.let { list ->
+            parts += list.joinToString(", ") { optionText(it) }
         }
-        mood.factorList.takeIf { it.isNotEmpty() }?.let { list ->
-            parts += list.joinToString(", ") { "${it.emoji} ${context.getString(it.label)}" }
+        moodOptions.factors(mood.factors).takeIf { it.isNotEmpty() }?.let { list ->
+            parts += list.joinToString(", ") { optionText(it) }
         }
         return parts.joinToString(" · ")
     }
@@ -204,8 +209,8 @@ class FolderMirror(private val context: Context) {
         val lines = checkIns.map { checkIn ->
             val time = Instant.ofEpochMilli(checkIn.dateTime).atZone(zone)
             val label = if (checkIn.kind == MoodKind.Day) context.getString(checkIn.kind.label) else timeFormat.format(time)
-            val emotions = checkIn.emotions.joinToString(", ") { "${it.emoji} ${context.getString(it.label)}" }
-            val factors = checkIn.factors.joinToString(", ") { "${it.emoji} ${context.getString(it.label)}" }
+            val emotions = moodOptions.emotions(checkIn.emotions).joinToString(", ") { optionText(it) }
+            val factors = moodOptions.factors(checkIn.factors).joinToString(", ") { optionText(it) }
             val text = buildString {
                 append("- **$label** ${checkIn.valence.emoji} ${context.getString(checkIn.valence.label)}")
                 if (emotions.isNotEmpty()) append(" · $emotions")
@@ -245,8 +250,8 @@ class FolderMirror(private val context: Context) {
         dateTime = dateTime,
         kind = kind.name,
         valence = valence.score,
-        emotions = emotions.map { it.name },
-        factors = factors.map { it.name },
+        emotions = moodOptions.emotions(emotions).map { it.label(context) },
+        factors = moodOptions.factors(factors).map { it.label(context) },
         note = note
     )
 

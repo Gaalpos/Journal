@@ -31,7 +31,8 @@ fun JournalTagsSheet(
         displayName: String?,
         icon: String?,
         imageFileName: String?,
-        shape: TagShape?
+        shape: TagShape?,
+        color: TagColor?
     ) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -98,7 +99,8 @@ fun JournalTagsSheet(
                         result.displayName,
                         result.icon,
                         result.imageFileName,
-                        result.shape
+                        result.shape,
+                        result.color
                     )
                     state.applySavedCustomization(editing, result.canonicalName)
                     creatingCategory = null

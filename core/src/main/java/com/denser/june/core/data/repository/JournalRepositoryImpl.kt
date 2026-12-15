@@ -283,7 +283,8 @@ class JournalRepositoryImpl(
         displayName: String?,
         icon: String?,
         imageFileName: String?,
-        shape: TagShape?
+        shape: TagShape?,
+        color: TagColor?
     ) {
         val now = System.currentTimeMillis()
         transactionRunner {
@@ -297,6 +298,7 @@ class JournalRepositoryImpl(
                 icon = icon?.trim()?.takeIf { it.isNotBlank() },
                 imageFileName = imageFileName?.trim()?.takeIf { it.isNotBlank() },
                 shape = shape?.name,
+                color = color?.name,
                 isExplicit = true,
                 updatedAt = now
             )
@@ -383,6 +385,7 @@ class JournalRepositoryImpl(
                     icon = targetEntity.icon ?: oldEntity?.icon,
                     imageFileName = targetEntity.imageFileName ?: oldEntity?.imageFileName,
                     shape = targetEntity.shape ?: oldEntity?.shape,
+                    color = targetEntity.color ?: oldEntity?.color,
                     isExplicit = targetEntity.isExplicit || (oldEntity?.isExplicit ?: true),
                     updatedAt = timestamp
                 )
@@ -394,6 +397,7 @@ class JournalRepositoryImpl(
                     icon = oldEntity?.icon,
                     imageFileName = oldEntity?.imageFileName,
                     shape = oldEntity?.shape,
+                    color = oldEntity?.color,
                     isExplicit = oldEntity?.isExplicit ?: true,
                     updatedAt = timestamp
                 )

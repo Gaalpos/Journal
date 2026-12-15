@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2.4.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Give people, topics and spaces an avatar colour.",
+      "New Photo tab to set or remove a photo as a tag's avatar."
+    ]
+  },
+  {
     "version": "v2.4.0",
     "date": "2026-12-14",
     "changes": [

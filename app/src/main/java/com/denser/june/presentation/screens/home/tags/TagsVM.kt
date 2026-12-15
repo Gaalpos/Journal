@@ -41,7 +41,8 @@ class TagsVM(
         displayName: String?,
         icon: String?,
         imageFileName: String?,
-        shape: TagShape?
+        shape: TagShape?,
+        color: TagColor? = null
     ) {
         viewModelScope.launch {
             if (existingTag != null) {
@@ -54,7 +55,8 @@ class TagsVM(
                     displayName = displayName,
                     icon = icon,
                     imageFileName = imageFileName,
-                    shape = shape
+                    shape = shape,
+                    color = color
                 )
             } else {
                 repository.upsertTag(
@@ -64,7 +66,8 @@ class TagsVM(
                         displayName = displayName,
                         icon = icon,
                         imageFileName = imageFileName,
-                        shape = shape
+                        shape = shape,
+                        color = color
                     )
                 )
                 _selectedCategory.value = category

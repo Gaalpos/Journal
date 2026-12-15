@@ -151,6 +151,7 @@ class FakeJournalDao : JournalDao {
                 icon = entity.icon,
                 imageFileName = entity.imageFileName,
                 shape = entity.shape,
+                color = entity.color,
                 isExplicit = entity.isExplicit,
                 updatedAt = entity.updatedAt,
                 entryCount = count
@@ -174,6 +175,7 @@ class FakeJournalDao : JournalDao {
                 icon = entity.icon,
                 imageFileName = entity.imageFileName,
                 shape = entity.shape,
+                color = entity.color,
                 isExplicit = entity.isExplicit,
                 updatedAt = entity.updatedAt,
                 entryCount = count

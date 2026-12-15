@@ -220,7 +220,8 @@ class FakeJournalRepository : JournalRepository {
         displayName: String?,
         icon: String?,
         imageFileName: String?,
-        shape: TagShape?
+        shape: TagShape?,
+        color: com.denser.june.core.domain.model.enums.TagColor?
     ) {
         val existing = tagStore[name] ?: Tag(name = name)
         tagStore[name] = existing.copy(
@@ -228,6 +229,7 @@ class FakeJournalRepository : JournalRepository {
             icon = icon,
             imageFileName = imageFileName,
             shape = shape,
+            color = color,
             isExplicit = true,
             updatedAt = System.currentTimeMillis()
         )

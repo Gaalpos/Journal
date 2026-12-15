@@ -27,7 +27,7 @@ abstract class JournalDatabase : RoomDatabase() {
     abstract fun moodDao(): MoodDao
 
     companion object {
-        const val VERSION = 10
+        const val VERSION = 11
         const val DB_NAME = "journal_database"
     }
 }

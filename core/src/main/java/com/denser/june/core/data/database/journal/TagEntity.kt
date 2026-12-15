@@ -12,6 +12,7 @@ data class TagEntity(
     val icon: String? = null,
     val imageFileName: String? = null,
     val shape: String? = null,
+    val color: String? = null,
     val isExplicit: Boolean = true,
     val updatedAt: Long = 0L
 )

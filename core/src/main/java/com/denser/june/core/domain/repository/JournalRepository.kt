@@ -1,5 +1,6 @@
 package com.denser.june.core.domain.repository
 
+import com.denser.june.core.domain.model.enums.TagColor
 import com.denser.june.core.data.database.journal.DeletedTagTombstone
 import com.denser.june.core.domain.model.*
 import com.denser.june.core.domain.model.enums.TagShape
@@ -63,7 +64,8 @@ interface JournalRepository {
         displayName: String?,
         icon: String?,
         imageFileName: String?,
-        shape: TagShape?
+        shape: TagShape?,
+        color: TagColor? = null
     )
     suspend fun upsertTagsFromSync(tags: List<Tag>)
     suspend fun getVisibleTagsSync(): List<Tag>

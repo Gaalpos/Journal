@@ -37,6 +37,7 @@ data class TagSyncRecord(
     val icon: String? = null,
     val imageFileName: String? = null,
     val shape: String? = null,
+    val color: String? = null,
     val isExplicit: Boolean = true,
     val updatedAt: Long = 0L
 )
@@ -61,6 +62,7 @@ fun Tag.toSyncRecord(): TagSyncRecord = TagSyncRecord(
     icon = icon,
     imageFileName = imageFileName,
     shape = shape?.name,
+    color = color?.name,
     isExplicit = isExplicit,
     updatedAt = updatedAt
 )
@@ -72,6 +74,7 @@ fun TagSyncRecord.toDomain(): Tag = Tag(
     icon = icon,
     imageFileName = imageFileName,
     shape = TagShape.fromName(shape),
+    color = TagColor.fromName(color),
     isExplicit = isExplicit,
     updatedAt = updatedAt
 )

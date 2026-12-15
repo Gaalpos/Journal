@@ -13,6 +13,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.denser.june.core.R
+import com.denser.june.core.domain.model.Tag
+import com.denser.june.core.domain.model.enums.TagColor
 import com.denser.june.core.domain.model.enums.TagShape
 import com.denser.june.presentation.components.JuneTabbedPanel
 import com.denser.june.presentation.components.pickers.icon.IconAssets
@@ -27,6 +29,12 @@ fun TagCustomizationPanel(
     onShapeSelect: (TagShape) -> Unit,
     selectedIconId: String?,
     onIconSelect: (String?) -> Unit,
+    previewTag: Tag,
+    selectedColor: TagColor?,
+    onColorSelect: (TagColor?) -> Unit,
+    hasPhoto: Boolean,
+    onPickPhoto: () -> Unit,
+    onRemovePhoto: () -> Unit,
     iconAssets: IconAssets?,
     recentIconIds: List<String>,
     onRemoveRecentIcon: (String) -> Unit,
@@ -48,12 +56,16 @@ fun TagCustomizationPanel(
             when (tab) {
                 TagEditorTab.SHAPE -> stringResource(R.string.shape)
                 TagEditorTab.ICON -> stringResource(R.string.icon)
+                TagEditorTab.COLOR -> stringResource(R.string.tag_color)
+                TagEditorTab.PHOTO -> stringResource(R.string.tag_photo)
             }
         },
         tabIcon = { tab, _ ->
             val iconRes = when (tab) {
                 TagEditorTab.SHAPE -> R.drawable.category_24px
                 TagEditorTab.ICON -> R.drawable.mood_24px
+                TagEditorTab.COLOR -> R.drawable.palette_24px
+                TagEditorTab.PHOTO -> R.drawable.photo_24px
             }
             Icon(
                 painter = painterResource(iconRes),
@@ -101,6 +113,31 @@ fun TagCustomizationPanel(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(top = 14.dp)
+                )
+            }
+            TagEditorTab.COLOR -> {
+                TagColorPicker(
+                    previewTag = previewTag,
+                    selectedColor = selectedColor,
+                    onColorSelect = onColorSelect,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 16.dp, bottom = bottomClearance)
+                )
+            }
+            TagEditorTab.PHOTO -> {
+                TagPhotoPicker(
+                    previewTag = previewTag,
+                    hasPhoto = hasPhoto,
+                    onPickPhoto = onPickPhoto,
+                    onRemovePhoto = onRemovePhoto,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp)
+                        .padding(top = 24.dp, bottom = bottomClearance)
                 )
             }
         }

@@ -1,5 +1,6 @@
 package com.denser.june.presentation.screens.home.tags
 
+import com.denser.june.core.domain.model.enums.TagColor
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -217,7 +218,8 @@ fun TagDetailScreen(
                     displayName = result.displayName,
                     icon = result.icon,
                     imageFileName = result.imageFileName,
-                    shape = result.shape
+                    shape = result.shape,
+                    color = result.color
                 )
                 showEditSheet = false
             }

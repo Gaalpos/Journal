@@ -1,5 +1,6 @@
 package com.denser.june.presentation.screens.editor
 
+import com.denser.june.core.domain.model.enums.TagColor
 import android.content.Context
 import android.net.Uri
 import android.util.Patterns
@@ -275,7 +276,8 @@ class EditorVM(
                             displayName = action.displayName,
                             icon = action.icon,
                             imageFileName = action.imageFileName,
-                            shape = action.shape
+                            shape = action.shape,
+                            color = action.color
                         )
                     } else {
                         journalRepo.upsertTag(
@@ -285,7 +287,8 @@ class EditorVM(
                                 displayName = action.displayName,
                                 icon = action.icon,
                                 imageFileName = action.imageFileName,
-                                shape = action.shape
+                                shape = action.shape,
+                                color = action.color
                             )
                         )
                     }

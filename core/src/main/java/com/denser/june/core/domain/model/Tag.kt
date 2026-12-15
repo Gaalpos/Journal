@@ -12,6 +12,7 @@ data class Tag(
     val icon: String? = null,
     val imageFileName: String? = null,
     val shape: TagShape? = null,
+    val color: TagColor? = null,
     val isExplicit: Boolean = true,
     val updatedAt: Long = 0L,
     val entryCount: Int = 0

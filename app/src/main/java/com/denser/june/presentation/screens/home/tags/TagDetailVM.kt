@@ -105,7 +105,8 @@ class TagDetailVM(
         displayName: String?,
         icon: String?,
         imageFileName: String?,
-        shape: TagShape?
+        shape: TagShape?,
+        color: TagColor? = null
     ) {
         val current = _activeTags.value.firstOrNull() ?: return
         viewModelScope.launch {
@@ -118,7 +119,8 @@ class TagDetailVM(
                 displayName = displayName,
                 icon = icon,
                 imageFileName = imageFileName,
-                shape = shape
+                shape = shape,
+                color = color
             )
         }
     }

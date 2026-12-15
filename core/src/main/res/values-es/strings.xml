@@ -777,4 +777,12 @@
         <item quantity="other">%1$d entradas con más de %2$d días se eliminarán permanentemente.</item>
     </plurals>
     <string name="haptic_feedback">Respuesta háptica</string>
+    <string name="tag_color">Color</string>
+    <string name="tag_color_desc">Elige un color para este avatar. El primero usa el color de la categoría.</string>
+    <string name="tag_color_default">Color de la categoría</string>
+    <string name="tag_photo">Foto</string>
+    <string name="tag_photo_desc">Usa una foto como avatar, por ejemplo una imagen de esta persona.</string>
+    <string name="tag_photo_choose">Elegir foto</string>
+    <string name="tag_photo_change">Cambiar foto</string>
+    <string name="tag_photo_remove">Quitar foto</string>
 </resources>

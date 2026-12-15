@@ -2553,7 +2553,8 @@ class SyncManager(
                             displayName = local.displayName ?: remote.displayName,
                             icon = local.icon ?: remote.icon,
                             imageFileName = local.imageFileName ?: remote.imageFileName,
-                            shape = local.shape ?: remote.shape
+                            shape = local.shape ?: remote.shape,
+                            color = local.color ?: remote.color
                         )
                     }
                     local != null -> local

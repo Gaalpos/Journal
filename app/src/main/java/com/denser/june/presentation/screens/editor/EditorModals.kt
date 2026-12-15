@@ -1,5 +1,6 @@
 package com.denser.june.presentation.screens.editor
 
+import com.denser.june.core.domain.model.enums.TagColor
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -329,7 +330,7 @@ fun EditorModals(
             tags = editorState.tags,
             availableTags = editorState.availableTags,
             onSaveTags = { newTags -> onAction(EditorAction.UpdateTags(newTags)) },
-            onSaveTagCustomization = { existing, canonical, cat, display, icon, image, shape ->
+            onSaveTagCustomization = { existing, canonical, cat, display, icon, image, shape, color ->
                 onAction(
                     EditorAction.SaveTagCustomization(
                         existingTag = existing,
@@ -338,7 +339,8 @@ fun EditorModals(
                         displayName = display,
                         icon = icon,
                         imageFileName = image,
-                        shape = shape
+                        shape = shape,
+                        color = color
                     )
                 )
             },

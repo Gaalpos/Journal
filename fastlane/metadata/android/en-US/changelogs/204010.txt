@@ -1,0 +1,2 @@
+- Give people, topics and spaces an avatar colour.
+- New Photo tab to set or remove a photo as a tag's avatar.

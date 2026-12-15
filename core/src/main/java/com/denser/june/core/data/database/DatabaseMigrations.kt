@@ -309,4 +309,21 @@ object DatabaseMigrations {
             )
         }
     }
+
+    // Journal: a colour for each tag's avatar.
+    val MIGRATION_10_11 = object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            AppLogger.d(
+                AppLogger.Category.DATABASE,
+                "DatabaseMigrations",
+                "Running database migration from version 10 to 11..."
+            )
+            db.execSQL("ALTER TABLE `tags` ADD COLUMN `color` TEXT DEFAULT NULL")
+            AppLogger.d(
+                AppLogger.Category.DATABASE,
+                "DatabaseMigrations",
+                "Successfully completed database migration from version 10 to 11."
+            )
+        }
+    }
 }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.denser.june.core.domain.model.Tag
 import com.denser.june.core.domain.model.enums.TagCategory
+import com.denser.june.core.domain.model.enums.TagColor
 import com.denser.june.core.domain.model.enums.TagShape
 import com.denser.june.core.utils.TagUtils
 import com.denser.june.presentation.components.pickers.icon.IconAssets
@@ -11,7 +12,9 @@ import com.denser.june.presentation.components.pickers.icon.IconCatalog
 
 enum class TagEditorTab {
     SHAPE,
-    ICON
+    ICON,
+    COLOR,
+    PHOTO
 }
 
 @Immutable
@@ -21,7 +24,8 @@ data class TagCustomizationResult(
     val displayName: String?,
     val icon: String?,
     val imageFileName: String?,
-    val shape: TagShape?
+    val shape: TagShape?,
+    val color: TagColor? = null
 )
 
 @Stable
@@ -34,6 +38,7 @@ class TagCustomizationState(
     initialIconId: String?,
     initialImageFileName: String?,
     initialShape: TagShape,
+    initialColor: TagColor? = null,
     initialTab: TagEditorTab,
     initialExistingTagNames: Set<String>,
     initialIsPlus: Boolean,
@@ -52,6 +57,8 @@ class TagCustomizationState(
     var imageFileName by mutableStateOf(initialImageFileName)
         private set
     var selectedShape by mutableStateOf(initialShape)
+        private set
+    var selectedColor by mutableStateOf(initialColor)
         private set
     var activeTab by mutableStateOf(initialTab)
         private set
@@ -104,7 +111,8 @@ class TagCustomizationState(
                 currentDisplayName != originalDisplayName ||
                 iconId != existingTag.icon ||
                 imageFileName != existingTag.imageFileName ||
-                selectedShape != existingTag.resolvedShape
+                selectedShape != existingTag.resolvedShape ||
+                selectedColor != existingTag.color
         }
 
     private val selectedIconIsPlus: Boolean
@@ -126,7 +134,8 @@ class TagCustomizationState(
             displayName = if (category == TagCategory.Spaces) null else displayNameInput.trim().takeIf { it.isNotBlank() },
             icon = iconId,
             imageFileName = imageFileName,
-            shape = selectedShape
+            shape = selectedShape,
+            color = selectedColor
         )
 
     fun selectTab(tab: TagEditorTab) {
@@ -192,6 +201,10 @@ class TagCustomizationState(
         selectedShape = shape
     }
 
+    fun selectColor(color: TagColor?) {
+        selectedColor = color
+    }
+
     fun selectIcon(pickedIconId: String?) {
         iconId = pickedIconId
         if (pickedIconId != null) imageFileName = null
@@ -200,6 +213,10 @@ class TagCustomizationState(
     fun applyPickedImage(savedFileName: String) {
         imageFileName = savedFileName
         iconId = null
+    }
+
+    fun removePhoto() {
+        imageFileName = null
     }
 
     fun clearAvatar() {
@@ -224,7 +241,8 @@ class TagCustomizationState(
             displayName = displayName,
             icon = iconId,
             imageFileName = imageFileName,
-            shape = finalShape
+            shape = finalShape,
+            color = selectedColor
         )
     }
 }
@@ -284,6 +302,7 @@ fun rememberTagCustomizationState(
     val savedIconId = rememberSaveable(existingTag?.name, initialCategory, initialInput) { mutableStateOf(existingTag?.icon) }
     val savedImageFileName = rememberSaveable(existingTag?.name, initialCategory, initialInput) { mutableStateOf(existingTag?.imageFileName) }
     val savedShape = rememberSaveable(existingTag?.name, initialCategory, initialInput) { mutableStateOf(startShape) }
+    val savedColor = rememberSaveable(existingTag?.name, initialCategory, initialInput) { mutableStateOf(existingTag?.color?.name) }
     val savedTab = rememberSaveable(existingTag?.name, initialCategory, initialInput) { mutableStateOf(TagEditorTab.SHAPE) }
 
     val state = remember(existingTag?.name, initialCategory, initialInput) {
@@ -296,6 +315,7 @@ fun rememberTagCustomizationState(
             initialIconId = savedIconId.value,
             initialImageFileName = savedImageFileName.value,
             initialShape = savedShape.value,
+            initialColor = TagColor.fromName(savedColor.value),
             initialTab = savedTab.value,
             initialExistingTagNames = existingTagNames,
             initialIsPlus = isPlus,
@@ -315,6 +335,7 @@ fun rememberTagCustomizationState(
         savedIconId.value = state.iconId
         savedImageFileName.value = state.imageFileName
         savedShape.value = state.selectedShape
+        savedColor.value = state.selectedColor?.name
         savedTab.value = state.activeTab
     }
 

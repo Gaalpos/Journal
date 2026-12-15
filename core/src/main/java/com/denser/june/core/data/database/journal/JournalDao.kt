@@ -161,7 +161,7 @@ interface JournalDao {
     suspend fun getTagByNameSync(name: String): TagEntity?
 
     @Query("""
-        SELECT t.name, t.category, t.displayName, t.icon, t.imageFileName, t.shape, t.isExplicit, t.updatedAt,
+        SELECT t.name, t.category, t.displayName, t.icon, t.imageFileName, t.shape, t.color, t.isExplicit, t.updatedAt,
                COUNT(j.id) AS entryCount
         FROM tags t
         LEFT JOIN journal_tag_cross_ref ref ON t.name = ref.tagName
@@ -175,7 +175,7 @@ interface JournalDao {
     fun observeAllTagEntities(): Flow<List<TagEntity>>
 
     @Query("""
-        SELECT t.name, t.category, t.displayName, t.icon, t.imageFileName, t.shape, t.isExplicit, t.updatedAt,
+        SELECT t.name, t.category, t.displayName, t.icon, t.imageFileName, t.shape, t.color, t.isExplicit, t.updatedAt,
                COUNT(j.id) AS entryCount
         FROM tags t
         LEFT JOIN journal_tag_cross_ref ref ON t.name = ref.tagName
@@ -406,6 +406,7 @@ data class TagWithCount(
     val icon: String?,
     val imageFileName: String?,
     val shape: String?,
+    val color: String? = null,
     val isExplicit: Boolean,
     val updatedAt: Long,
     val entryCount: Int

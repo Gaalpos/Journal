@@ -31,7 +31,8 @@ sealed interface EditorAction {
         val displayName: String?,
         val icon: String?,
         val imageFileName: String?,
-        val shape: TagShape?
+        val shape: TagShape?,
+        val color: TagColor? = null
     ) : EditorAction
 
     data class SetJournalFont(

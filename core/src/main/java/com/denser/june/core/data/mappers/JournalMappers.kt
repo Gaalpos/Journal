@@ -70,6 +70,7 @@ fun TagEntity.asDomain(entryCount: Int = 0): Tag = Tag(
     icon = icon,
     imageFileName = imageFileName,
     shape = TagShape.fromName(shape),
+    color = TagColor.fromName(color),
     isExplicit = isExplicit,
     updatedAt = updatedAt,
     entryCount = entryCount
@@ -82,6 +83,7 @@ fun TagWithCount.asDomain(): Tag = Tag(
     icon = icon,
     imageFileName = imageFileName,
     shape = TagShape.fromName(shape),
+    color = TagColor.fromName(color),
     isExplicit = isExplicit,
     updatedAt = updatedAt,
     entryCount = entryCount
@@ -94,6 +96,7 @@ fun Tag.asEntity(): TagEntity = TagEntity(
     icon = icon,
     imageFileName = imageFileName,
     shape = shape?.name,
+    color = color?.name,
     isExplicit = isExplicit,
     updatedAt = updatedAt
 )

@@ -827,4 +827,12 @@
     <string name="update_download_failed">Update failed: %1$s</string>
     <string name="update_install_failed">Update could not be installed: %1$s</string>
     <string name="haptic_feedback">Haptic feedback</string>
+    <string name="tag_color">Colour</string>
+    <string name="tag_color_desc">Pick a colour for this avatar. The first one uses the category colour.</string>
+    <string name="tag_color_default">Category colour</string>
+    <string name="tag_photo">Photo</string>
+    <string name="tag_photo_desc">Use a photo as the avatar, for example a picture of this person.</string>
+    <string name="tag_photo_choose">Choose photo</string>
+    <string name="tag_photo_change">Change photo</string>
+    <string name="tag_photo_remove">Remove photo</string>
 </resources>

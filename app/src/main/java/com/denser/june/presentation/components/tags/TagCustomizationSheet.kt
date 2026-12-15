@@ -235,6 +235,12 @@ fun TagCustomizationSheet(
                         onShapeSelect = state::selectShape,
                         selectedIconId = state.iconId,
                         onIconSelect = state::selectIcon,
+                        previewTag = state.previewTag,
+                        selectedColor = state.selectedColor,
+                        onColorSelect = state::selectColor,
+                        hasPhoto = state.imageFileName != null,
+                        onPickPhoto = launchImagePicker,
+                        onRemovePhoto = state::removePhoto,
                         iconAssets = iconAssets,
                         recentIconIds = recentIconIds,
                         onRemoveRecentIcon = { removedId ->

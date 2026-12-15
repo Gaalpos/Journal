@@ -1,5 +1,6 @@
 package com.denser.june.presentation.screens.home.tags
 
+import com.denser.june.core.domain.model.enums.TagColor
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -174,7 +175,8 @@ fun TagsPage(
                     displayName = result.displayName,
                     icon = result.icon,
                     imageFileName = result.imageFileName,
-                    shape = result.shape
+                    shape = result.shape,
+                    color = result.color
                 )
                 showCreateSheet = false
                 tagToEdit = null

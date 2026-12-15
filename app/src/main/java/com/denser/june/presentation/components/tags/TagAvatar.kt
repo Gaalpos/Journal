@@ -19,6 +19,7 @@ import com.denser.june.core.utils.TagUtils
 import com.denser.june.presentation.components.JuneAvatar
 import com.denser.june.presentation.components.pickers.icon.*
 import com.denser.june.presentation.plus.LocalIsPlus
+import com.denser.june.presentation.utils.TagColorUi
 import com.denser.june.presentation.utils.TagUiUtils
 import com.denser.june.presentation.utils.TagUiUtils.contentVerticalOffsetFraction
 import com.denser.june.presentation.utils.TagUiUtils.toComposeShape
@@ -38,6 +39,7 @@ fun TagAvatar(
     val context = LocalContext.current
     val isPlus = LocalIsPlus.current
     val spec = TagUiUtils.getCategoryUiSpec(tag.category)
+    val tagColors = TagColorUi.colorsFor(tag)
     val resolvedShape = tag.resolvedShape
     val displayShapeEnum = if (isPlus || !respectPlusGating || resolvedShape.isFree) {
         resolvedShape
@@ -91,8 +93,8 @@ fun TagAvatar(
         modifier = modifier,
         size = size,
         shape = effectiveShape,
-        containerColor = spec.containerColor,
-        contentColor = spec.color,
+        containerColor = tagColors.container,
+        contentColor = tagColors.content,
         borderWidth = borderWidth,
         borderColor = borderColor,
         contentVerticalOffset = size * displayShapeEnum.contentVerticalOffsetFraction(),

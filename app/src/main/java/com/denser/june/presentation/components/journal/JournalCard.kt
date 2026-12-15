@@ -328,14 +328,14 @@ private fun JournalCardLocation(location: JournalLocation, color: Color) {
     }
 }
 
-/** The entry's mood and the people in it, wrapping onto a new line when they do not fit. */
+/** The entry's mood, people and topics, wrapping onto a new line when they do not fit. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun JournalCardPills(journal: Journal, modifier: Modifier = Modifier) {
-    val hasPeople = remember(journal.tags) {
-        TagUtils.filterTagsByCategory(journal.tags, TagCategory.People).isNotEmpty()
+    val hasTagPills = remember(journal.tags) {
+        journal.tags.any { TagCategory.fromTag(it) != TagCategory.Spaces }
     }
-    if (journal.mood == null && !hasPeople) return
+    if (journal.mood == null && !hasTagPills) return
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -343,17 +343,44 @@ private fun JournalCardPills(journal: Journal, modifier: Modifier = Modifier) {
     ) {
         JournalMoodPill(mood = journal.mood)
         JournalPeoplePill(tags = journal.tags)
+        JournalTopicsPill(tags = journal.tags)
     }
 }
 
 /** The people tagged in an entry (`@name` tags), in one pill. Nothing if there are none. */
 @Composable
 fun JournalPeoplePill(tags: List<String>, modifier: Modifier = Modifier) {
-    val people = remember(tags) {
-        TagUtils.filterTagsByCategory(tags, TagCategory.People).map(TagUtils::getCleanTagName)
+    JournalTagCategoryPill(
+        tags = tags,
+        category = TagCategory.People,
+        iconRes = { count -> if (count > 1) R.drawable.groups_24px else R.drawable.person_24px },
+        modifier = modifier
+    )
+}
+
+/** The topics of an entry (`#topic` tags), in one pill. Nothing if there are none. */
+@Composable
+fun JournalTopicsPill(tags: List<String>, modifier: Modifier = Modifier) {
+    JournalTagCategoryPill(
+        tags = tags,
+        category = TagCategory.Topics,
+        iconRes = { TagCategory.Topics.iconRes },
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun JournalTagCategoryPill(
+    tags: List<String>,
+    category: TagCategory,
+    iconRes: (count: Int) -> Int,
+    modifier: Modifier = Modifier
+) {
+    val names = remember(tags, category) {
+        TagUtils.filterTagsByCategory(tags, category).map(TagUtils::getCleanTagName)
     }
-    if (people.isEmpty()) return
-    val spec = TagUiUtils.getCategoryUiSpec(TagCategory.People)
+    if (names.isEmpty()) return
+    val spec = TagUiUtils.getCategoryUiSpec(category)
     Surface(
         shape = RoundedCornerShape(50),
         color = spec.containerColor,
@@ -365,13 +392,13 @@ fun JournalPeoplePill(tags: List<String>, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = painterResource(if (people.size > 1) R.drawable.groups_24px else R.drawable.person_24px),
+                painter = painterResource(iconRes(names.size)),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = people.joinToString(", "),
+                text = names.joinToString(", "),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,

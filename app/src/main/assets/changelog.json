@@ -1,5 +1,11 @@
 [
   {
+    "version": "v2.2.12",
+    "changes": [
+      "Home cards show an entry's topics next to the people in it."
+    ]
+  },
+  {
     "version": "v2.2.11",
     "changes": [
       "Faster and smoother: the app is now an optimized build, compiled ahead of time on install.",

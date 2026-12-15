@@ -1,0 +1,1 @@
+- Home cards show an entry's topics next to the people in it.

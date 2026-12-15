@@ -64,6 +64,7 @@ import org.maplibre.geojson.Point
 private const val PLACES_SOURCE = "journal-map-places"
 private const val DOTS_LAYER = "journal-map-dots"
 private const val LABELS_LAYER = "journal-map-labels"
+private const val CLUSTERS_SOURCE = "journal-map-clusters"
 
 /**
  * Every entry with a location on one map. Each place gets a dot, plus a name label when
@@ -98,20 +99,43 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
     val onPrimaryColor = colorScheme.onPrimary.toArgb()
     val markerCache = remember(primaryColor, onPrimaryColor) { mutableMapOf<String, Bitmap>() }
 
-    // Photo collages for places whose entries have photos, built off the main thread.
+    // Nearby places blend into one marker; regrouped whenever the map stops moving.
+    var clusters by remember { mutableStateOf(PlaceClusters.singles(places)) }
+    val placesWithPhotos = remember(places) {
+        places.filter { PlacePhotoMarker.photosOf(it, limit = 1).isNotEmpty() }.map { it.key }.toSet()
+    }
+    var lastMap by remember { mutableStateOf<MapLibreMap?>(null) }
+    fun recluster(map: MapLibreMap) {
+        val density = context.resources.displayMetrics.density
+        val next = PlaceClusters.cluster(
+            places = places,
+            toScreen = { map.projection.toScreenLocation(LatLng(it.location.latitude, it.location.longitude)).let { p -> ScreenPoint(p.x, p.y) } },
+            halfWidthPx = 60 * density,
+            heightPx = 92 * density,
+            hasPhotos = { it.key in placesWithPhotos }
+        )
+        if (next.map { it.key } != clusters.map { it.key }) clusters = next
+    }
+    LaunchedEffect(places) { lastMap?.let(::recluster) ?: run { clusters = PlaceClusters.singles(places) } }
+    // Listeners are created once; this always reaches the latest places.
+    val currentRecluster by rememberUpdatedState<(MapLibreMap) -> Unit>({ recluster(it) })
+
+    // Photo collages for markers whose entries have photos, built off the main thread.
     val imageLoader = koinInject<coil.ImageLoader>()
-    val photoMarkers by produceState(emptyMap<String, Bitmap>(), places, primaryColor, onPrimaryColor) {
+    val photoCache = remember(primaryColor, onPrimaryColor) { mutableMapOf<String, Bitmap>() }
+    val photoMarkers by produceState(emptyMap<String, Bitmap>(), clusters, primaryColor, onPrimaryColor) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            places.mapNotNull { place ->
-                val photos = PlacePhotoMarker.photosOf(place)
+            clusters.mapNotNull { cluster ->
+                val label = clusterLabel(context, cluster)
+                val cacheKey = cluster.key + "#" + label
+                photoCache[cacheKey]?.let { return@mapNotNull cluster.key to it }
+                val photos = PlacePhotoMarker.photosOf(cluster.journals)
                 if (photos.isEmpty()) return@mapNotNull null
                 val bitmap = runCatching {
-                    PlacePhotoMarker.create(
-                        context, imageLoader, photos, placeLabel(context, place),
-                        primaryColor, onPrimaryColor
-                    )
+                    PlacePhotoMarker.create(context, imageLoader, photos, label, primaryColor, onPrimaryColor)
                 }.getOrNull() ?: return@mapNotNull null
-                place.key to bitmap
+                photoCache[cacheKey] = bitmap
+                cluster.key to bitmap
             }.toMap()
         }
     }
@@ -137,11 +161,22 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
                 isDark = isDarkMap
             )
         }
-        val features = places.map { place ->
-            val label = placeLabel(context, place)
-            val photoMarker = photoMarkers[place.key]
+        // Every place keeps its dot; markers are per group of nearby places.
+        val dots = places.map { place ->
+            Feature.fromGeometry(Point.fromLngLat(place.location.longitude, place.location.latitude)).apply {
+                addStringProperty("key", place.key)
+            }
+        }
+        val dotCollection = FeatureCollection.fromFeatures(dots)
+        (style.getSource(PLACES_SOURCE) as? GeoJsonSource)?.setGeoJson(dotCollection)
+            ?: style.addSource(GeoJsonSource(PLACES_SOURCE, dotCollection))
+
+        val features = clusters.map { cluster ->
+            val place = cluster.lead
+            val label = clusterLabel(context, cluster)
+            val photoMarker = photoMarkers[cluster.key]
             val imageId = if (photoMarker != null) {
-                "journal-map-photo-${place.key}".also { style.addImage(it, photoMarker) }
+                "journal-map-photo-${cluster.key.hashCode()}-${label.hashCode()}".also { style.addImage(it, photoMarker) }
             } else {
                 "journal-map-$label".also {
                     style.addImage(it, markerCache.getOrPut(label) {
@@ -151,14 +186,15 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
             }
             Feature.fromGeometry(Point.fromLngLat(place.location.longitude, place.location.latitude)).apply {
                 addStringProperty("key", place.key)
+                addStringProperty("cluster", cluster.key)
                 addStringProperty("icon", imageId)
-                // Lower keys are placed first: places with photos, then busier places, keep their markers.
-                addNumberProperty("sort", -place.journals.size - if (photoMarker != null) 100_000 else 0)
+                // Lower keys are placed first: markers with photos, then busier ones, stay visible.
+                addNumberProperty("sort", -cluster.journals.size - if (photoMarker != null) 100_000 else 0)
             }
         }
         val collection = FeatureCollection.fromFeatures(features)
-        (style.getSource(PLACES_SOURCE) as? GeoJsonSource)?.setGeoJson(collection)
-            ?: style.addSource(GeoJsonSource(PLACES_SOURCE, collection))
+        (style.getSource(CLUSTERS_SOURCE) as? GeoJsonSource)?.setGeoJson(collection)
+            ?: style.addSource(GeoJsonSource(CLUSTERS_SOURCE, collection))
 
         if (style.getLayer(DOTS_LAYER) == null) {
             style.addLayer(
@@ -172,7 +208,7 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
         }
         if (style.getLayer(LABELS_LAYER) == null) {
             style.addLayer(
-                SymbolLayer(LABELS_LAYER, PLACES_SOURCE).withProperties(
+                SymbolLayer(LABELS_LAYER, CLUSTERS_SOURCE).withProperties(
                     PropertyFactory.iconImage(Expression.get("icon")),
                     PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                     PropertyFactory.iconOffset(arrayOf(0f, -6f)),
@@ -208,7 +244,7 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
         if (mapView != null) {
             MapViewLifecycleEffect(mapView)
 
-            LaunchedEffect(styleUrl, places, photoMarkers, uiState.isLoading, isMapThemeAccentEnabled, colorScheme) {
+            LaunchedEffect(styleUrl, places, clusters, photoMarkers, uiState.isLoading, isMapThemeAccentEnabled, colorScheme) {
                 if (styleUrl.isBlank() || uiState.isLoading) return@LaunchedEffect
                 mapView.getMapAsync { map ->
                     map.uiSettings.isAttributionEnabled = false
@@ -224,6 +260,7 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
                                 frameAllPlaces(map)
                                 hasFramedPlaces = true
                             }
+                            recluster(map)
                         }
                     }
                 }
@@ -238,6 +275,26 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
                     val slop = 16 * density
                     val area = android.graphics.RectF(point.x - slop, point.y - slop, point.x + slop, point.y + slop)
                     val hit = m.queryRenderedFeatures(area, LABELS_LAYER, DOTS_LAYER).firstOrNull()
+                    val group = hit?.getStringProperty("cluster")
+                        ?.let { key -> clusters.firstOrNull { it.key == key } }
+                        ?.takeIf { it.isGroup && m.cameraPosition.zoom < m.maxZoomLevel - 1 }
+                    if (group != null) {
+                        // A blended marker: zoom in until its places come apart.
+                        selectedKey = null
+                        val padding = (96 * density).toInt()
+                        runCatching {
+                            m.animateCamera(
+                                CameraUpdateFactory.newLatLngBounds(
+                                    LatLngBounds.Builder()
+                                        .includes(group.places.map { LatLng(it.location.latitude, it.location.longitude) })
+                                        .build(),
+                                    padding
+                                ),
+                                600
+                            )
+                        }
+                        return@OnMapClickListener true
+                    }
                     selectedKey = hit?.getStringProperty("key")
                     hit?.let {
                         val target = (it.geometry() as? Point) ?: return@let
@@ -248,11 +305,17 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
                     }
                     true
                 }
+                val idleListener = MapLibreMap.OnCameraIdleListener { map?.let { currentRecluster(it) } }
                 mapView.getMapAsync { m ->
                     map = m
+                    lastMap = m
                     m.addOnMapClickListener(listener)
+                    m.addOnCameraIdleListener(idleListener)
                 }
-                onDispose { map?.removeOnMapClickListener(listener) }
+                onDispose {
+                    map?.removeOnMapClickListener(listener)
+                    map?.removeOnCameraIdleListener(idleListener)
+                }
             }
 
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
@@ -462,4 +525,14 @@ private fun placeLabel(context: android.content.Context, place: MapPlace): Strin
         ?: place.location.locality?.takeIf { it.isNotBlank() }
         ?: context.getString(R.string.pinned_location)
     return if (place.journals.size > 1) "$name · ${place.journals.size}" else name
+}
+
+/** One place: its name (and entry count); several: the busiest one's name and how many more. */
+private fun clusterLabel(context: android.content.Context, cluster: PlaceCluster): String {
+    if (!cluster.isGroup) return placeLabel(context, cluster.lead)
+    val lead = cluster.lead.location
+    val name = lead.name?.takeIf { it.isNotBlank() }
+        ?: lead.locality?.takeIf { it.isNotBlank() }
+        ?: context.getString(R.string.pinned_location)
+    return "$name +${cluster.places.size - 1}"
 }

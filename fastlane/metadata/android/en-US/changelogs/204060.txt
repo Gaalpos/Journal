@@ -1,0 +1,1 @@
+- On the map, nearby places blend into one marker with all their photos when you zoom out. Tap it to zoom in until they come apart.

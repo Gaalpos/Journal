@@ -98,6 +98,24 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
     val onPrimaryColor = colorScheme.onPrimary.toArgb()
     val markerCache = remember(primaryColor, onPrimaryColor) { mutableMapOf<String, Bitmap>() }
 
+    // Photo collages for places whose entries have photos, built off the main thread.
+    val imageLoader = koinInject<coil.ImageLoader>()
+    val photoMarkers by produceState(emptyMap<String, Bitmap>(), places, primaryColor, onPrimaryColor) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            places.mapNotNull { place ->
+                val photos = PlacePhotoMarker.photosOf(place)
+                if (photos.isEmpty()) return@mapNotNull null
+                val bitmap = runCatching {
+                    PlacePhotoMarker.create(
+                        context, imageLoader, photos, placeLabel(context, place),
+                        primaryColor, onPrimaryColor
+                    )
+                }.getOrNull() ?: return@mapNotNull null
+                place.key to bitmap
+            }.toMap()
+        }
+    }
+
     var selectedKey by remember { mutableStateOf<String?>(null) }
     val selectedPlace = places.firstOrNull { it.key == selectedKey }
     var hasFramedPlaces by remember { mutableStateOf(false) }
@@ -120,19 +138,22 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
             )
         }
         val features = places.map { place ->
-            val name = place.location.name?.takeIf { it.isNotBlank() }
-                ?: place.location.locality?.takeIf { it.isNotBlank() }
-                ?: context.getString(R.string.pinned_location)
-            val label = if (place.journals.size > 1) "$name · ${place.journals.size}" else name
-            val imageId = "journal-map-$label"
-            style.addImage(imageId, markerCache.getOrPut(label) {
-                TimelineMapUtils.createMarkerBitmap(context, label, primaryColor, onPrimaryColor)
-            })
+            val label = placeLabel(context, place)
+            val photoMarker = photoMarkers[place.key]
+            val imageId = if (photoMarker != null) {
+                "journal-map-photo-${place.key}".also { style.addImage(it, photoMarker) }
+            } else {
+                "journal-map-$label".also {
+                    style.addImage(it, markerCache.getOrPut(label) {
+                        TimelineMapUtils.createMarkerBitmap(context, label, primaryColor, onPrimaryColor)
+                    })
+                }
+            }
             Feature.fromGeometry(Point.fromLngLat(place.location.longitude, place.location.latitude)).apply {
                 addStringProperty("key", place.key)
                 addStringProperty("icon", imageId)
-                // Lower keys are placed first, so busier places keep their labels.
-                addNumberProperty("sort", -place.journals.size)
+                // Lower keys are placed first: places with photos, then busier places, keep their markers.
+                addNumberProperty("sort", -place.journals.size - if (photoMarker != null) 100_000 else 0)
             }
         }
         val collection = FeatureCollection.fromFeatures(features)
@@ -187,7 +208,7 @@ fun JournalMapScreen(viewModel: JournalMapVM = koinViewModel()) {
         if (mapView != null) {
             MapViewLifecycleEffect(mapView)
 
-            LaunchedEffect(styleUrl, places, uiState.isLoading, isMapThemeAccentEnabled, colorScheme) {
+            LaunchedEffect(styleUrl, places, photoMarkers, uiState.isLoading, isMapThemeAccentEnabled, colorScheme) {
                 if (styleUrl.isBlank() || uiState.isLoading) return@LaunchedEffect
                 mapView.getMapAsync { map ->
                     map.uiSettings.isAttributionEnabled = false
@@ -411,6 +432,19 @@ private fun PlaceEntriesPanel(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
+                val photos = remember(place) { PlacePhotoMarker.photosOf(place) }
+                if (photos.isNotEmpty()) {
+                    com.denser.june.presentation.components.journal.JournalMosaicCard(
+                        mediaList = photos,
+                        enablePlayback = false,
+                        operations = com.denser.june.presentation.components.journal.DefaultCardMediaOperations,
+                        roundedCornerShape = RoundedCornerShape(20.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.7f)
+                            .padding(bottom = 4.dp)
+                    )
+                }
                 place.journals.forEach { journal ->
                     JournalCard(
                         journal = journal,
@@ -421,4 +455,11 @@ private fun PlaceEntriesPanel(
             }
         }
     }
+}
+
+private fun placeLabel(context: android.content.Context, place: MapPlace): String {
+    val name = place.location.name?.takeIf { it.isNotBlank() }
+        ?: place.location.locality?.takeIf { it.isNotBlank() }
+        ?: context.getString(R.string.pinned_location)
+    return if (place.journals.size > 1) "$name · ${place.journals.size}" else name
 }

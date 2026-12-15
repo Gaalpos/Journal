@@ -145,6 +145,29 @@ fun TimelineMapTab(
         }
     }
 
+    // Photo collages for places whose entries have photos, laid out like on entry cards.
+    val imageLoader = koinInject<coil.ImageLoader>()
+    val photoMarkers by produceState(emptyMap<Int, Bitmap>(), locationGroups, primaryColor, onPrimaryColor) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            locationGroups.mapIndexedNotNull { index, group ->
+                // All of this place's entries in the list, not only this visit.
+                val sameSpot = validPoints.filter { j ->
+                    val loc = j.location ?: return@filter false
+                    kotlin.math.abs(loc.latitude - group.location.latitude) < 1e-4 &&
+                        kotlin.math.abs(loc.longitude - group.location.longitude) < 1e-4
+                }
+                val photos = com.denser.june.presentation.screens.map.PlacePhotoMarker.photosOf(sameSpot)
+                if (photos.isEmpty()) return@mapIndexedNotNull null
+                val name = group.location.name?.ifBlank { "Location" } ?: "Location"
+                runCatching {
+                    com.denser.june.presentation.screens.map.PlacePhotoMarker.create(
+                        context, imageLoader, photos, name, primaryColor, onPrimaryColor
+                    )
+                }.getOrNull()?.let { index to it }
+            }.toMap()
+        }
+    }
+
     LaunchedEffect(selectedIndex, sortedPoints, mapView) {
         val target = sortedPoints.getOrNull(selectedIndex)?.location ?: return@LaunchedEffect
         mapView?.getMapAsync { map ->
@@ -206,15 +229,15 @@ fun TimelineMapTab(
         val markerSourceId = "timeline-marker-source"
         val markerLayerId = "timeline-marker-layer"
 
-        locationGroups.forEach { group ->
+        val markerFeatures = locationGroups.mapIndexed { index, group ->
             val locationName = group.location.name?.ifBlank { "Location" } ?: "Location"
-            val imageId = "marker-icon-$locationName"
-            style.addImage(imageId, getMarkerBitmap(locationName))
-        }
-
-        val markerFeatures = locationGroups.map { group ->
-            val locationName = group.location.name?.ifBlank { "Location" } ?: "Location"
-            val imageId = "marker-icon-$locationName"
+            val photoMarker = photoMarkers[index]
+            val imageId = if (photoMarker != null) {
+                "marker-photo-$index-${group.location.latitude},${group.location.longitude}"
+                    .also { style.addImage(it, photoMarker) }
+            } else {
+                "marker-icon-$locationName".also { style.addImage(it, getMarkerBitmap(locationName)) }
+            }
             Feature.fromGeometry(Point.fromLngLat(group.location.longitude, group.location.latitude)).apply {
                 addStringProperty("icon-image", imageId)
             }
@@ -286,6 +309,14 @@ fun TimelineMapTab(
     ) {
         if (isInternetAllowed && mapView != null) {
             MapViewLifecycleEffect(mapView)
+
+            LaunchedEffect(photoMarkers) {
+                if (photoMarkers.isEmpty()) return@LaunchedEffect
+                mapView.getMapAsync { mapboxMap ->
+                    val style = mapboxMap.style
+                    if (style != null && style.isFullyLoaded) renderMapContent(mapboxMap, style)
+                }
+            }
 
             LaunchedEffect(styleUrl, sortedPoints, mapView, isMapThemeAccentEnabled, colorScheme) {
                 if (styleUrl.isBlank()) return@LaunchedEffect

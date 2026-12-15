@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.4.4",
+    "date": "2026-12-15",
+    "changes": [
+      "Map places now show photos from their entries, laid out like on entry cards, on the Map screen and the Timeline map. Tapping a place shows them above its entries."
+    ]
+  },
+  {
     "version": "v2.4.3",
     "date": "2026-12-15",
     "changes": [

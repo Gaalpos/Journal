@@ -8,6 +8,7 @@ import com.denser.june.presentation.screens.editor.*
 import com.denser.june.presentation.screens.editor.screens.*
 import com.denser.june.presentation.screens.home.HomeScreen
 import com.denser.june.presentation.screens.map.JournalMapScreen
+import com.denser.june.presentation.screens.stats.StatsScreen
 import com.denser.june.presentation.screens.mood.MoodCheckInScreen
 import com.denser.june.presentation.screens.mood.MoodCheckInVM
 import org.koin.core.parameter.parametersOf
@@ -99,6 +100,9 @@ internal fun EntryProviderScope<Route>.homeAndEditorEntries(
 
     entry<Route.JournalMap> {
         JournalMapScreen()
+    }
+    entry<Route.Stats> {
+        StatsScreen()
     }
 
     entry<Route.MediaViewerRoute>(

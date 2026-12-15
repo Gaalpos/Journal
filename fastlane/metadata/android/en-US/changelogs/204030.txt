@@ -1,0 +1,2 @@
+- Folder sync: keep your entries as .md files, with photos, voice notes, moods and tags, in a folder you choose, updated as you write. Sync it with Syncthing.
+- New Stats screen: totals, streaks, when you write, top people and topics, and your moods.

@@ -347,6 +347,11 @@ fun DataSyncSettingsScreen() {
                 }
             }
             item {
+                SettingSection {
+                    com.denser.june.presentation.screens.settings.tiles.FolderSyncTile()
+                }
+            }
+            item {
                 SettingSection(
                     title = stringResource(R.string.backup_and_restore)
                 ) {

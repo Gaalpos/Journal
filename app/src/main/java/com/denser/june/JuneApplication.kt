@@ -26,6 +26,7 @@ class JuneApplication : Application(), ImageLoaderFactory {
     private val binPurgeManager: BinPurgeManager by inject()
     private val journalPrefs: JournalPreferences by inject()
     private val imageLoader: ImageLoader by inject()
+    private val folderMirror: com.denser.june.core.data.mirror.FolderMirrorManager by inject()
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun newImageLoader(): ImageLoader = imageLoader
@@ -43,6 +44,7 @@ class JuneApplication : Application(), ImageLoaderFactory {
 
         NotificationsHelper(this).createNotificationChannel()
         cleanupStorage()
+        folderMirror.start()
     }
 
     private fun cleanupStorage() {

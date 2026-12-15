@@ -139,18 +139,34 @@ fun HomeScreen() {
                         )
                     },
                     navigationIcon = {
-                        JuneTooltip(text = stringResource(R.string.search)) {
-                            FilledIconButton(
-                                onClick = { navigator.navigateTo(Route.Search, isSingleTop = true) },
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                                ),
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.search_24px),
-                                    contentDescription = stringResource(R.string.search)
-                                )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            JuneTooltip(text = stringResource(R.string.search)) {
+                                FilledIconButton(
+                                    onClick = { navigator.navigateTo(Route.Search, isSingleTop = true) },
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                    ),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.search_24px),
+                                        contentDescription = stringResource(R.string.search)
+                                    )
+                                }
+                            }
+                            JuneTooltip(text = stringResource(R.string.stats_title)) {
+                                FilledIconButton(
+                                    onClick = { navigator.navigateTo(Route.Stats, isSingleTop = true) },
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                    ),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.bar_chart_24px),
+                                        contentDescription = stringResource(R.string.stats_title)
+                                    )
+                                }
                             }
                         }
                     },

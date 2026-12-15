@@ -63,6 +63,9 @@ sealed interface Route : NavKey {
     data object JournalMap : Route
 
     @Serializable
+    data object Stats : Route
+
+    @Serializable
     data object Bin : Route, TopLevelSettingsEntry
 
     @Serializable

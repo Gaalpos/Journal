@@ -1,0 +1,1 @@
+- Guided writing topic cards are all the same size, so the grid has no gaps. Long topic names shrink instead of breaking mid-word.

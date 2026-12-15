@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.4.9",
+    "date": "2026-12-15",
+    "changes": [
+      "Guided writing topic cards are all the same size, so the grid has no gaps. Long topic names shrink instead of breaking mid-word."
+    ]
+  },
+  {
     "version": "v2.4.8",
     "date": "2026-12-15",
     "changes": [

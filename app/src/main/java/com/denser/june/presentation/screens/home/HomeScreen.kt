@@ -76,6 +76,7 @@ fun HomeScreen() {
     }
 
     val selectedTagCategory by tagsVM.selectedCategory.collectAsStateWithLifecycle()
+    var journalsScrollToTop by remember { mutableIntStateOf(0) }
     val isHomeActive = LocalActivePrimaryHomeRoute.current == Route.Home
 
     BackHandler(enabled = isHomeActive && pagerState.currentPage != 0) {
@@ -238,7 +239,7 @@ fun HomeScreen() {
                 modifier = Modifier.fillMaxSize()
             ) { page ->
                 when (HomeTab.entries[page]) {
-                    HomeTab.Journals -> JournalsPage(viewModel = journalsVM)
+                    HomeTab.Journals -> JournalsPage(viewModel = journalsVM, scrollToTopSignal = journalsScrollToTop)
                     HomeTab.Tags -> TagsPage(viewModel = tagsVM)
                     HomeTab.Timeline -> TimelinePage(
                         isActive = isHomeActive && pagerState.currentPage == HomeTab.Timeline.ordinal
@@ -251,7 +252,10 @@ fun HomeScreen() {
         HomeBottomBar(
             pagerState = pagerState,
             selectedCategory = selectedTagCategory,
-            onFabClick = onFabClick
+            onFabClick = onFabClick,
+            onReselect = { tab ->
+                if (tab == HomeTab.Journals) journalsScrollToTop++
+            }
         )
     }
 }

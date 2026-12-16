@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.4.11",
+    "date": "2026-12-16",
+    "changes": [
+      "Tapping Home again while you're already there scrolls your entries back to the top."
+    ]
+  },
+  {
     "version": "v2.4.10",
     "date": "2026-12-15",
     "changes": [

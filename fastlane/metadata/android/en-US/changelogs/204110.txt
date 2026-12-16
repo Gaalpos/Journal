@@ -1,0 +1,1 @@
+- Tapping Home again while you're already there scrolls your entries back to the top.

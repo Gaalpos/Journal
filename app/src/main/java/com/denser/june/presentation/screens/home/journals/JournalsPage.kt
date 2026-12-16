@@ -29,7 +29,8 @@ import org.koin.compose.viewmodel.koinViewModel
 )
 @Composable
 fun JournalsPage(
-    viewModel: JournalsVM = koinViewModel()
+    viewModel: JournalsVM = koinViewModel(),
+    scrollToTopSignal: Int = 0,
 ) {
     val navigator = koinInject<AppNavigator>()
     val timeFormat by viewModel.timeFormat.collectAsStateWithLifecycle()
@@ -38,6 +39,13 @@ fun JournalsPage(
 
     val feedState by viewModel.feedUiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+
+    LaunchedEffect(scrollToTopSignal) {
+        if (scrollToTopSignal == 0) return@LaunchedEffect
+        // Jump most of the way first so long feeds don't animate through every card.
+        if (listState.firstVisibleItemIndex > 15) listState.scrollToItem(8)
+        listState.animateScrollToItem(0)
+    }
 
     var selectedJournalForOptions by remember { mutableStateOf<Journal?>(null) }
     var journalToExport by remember { mutableStateOf<Journal?>(null) }

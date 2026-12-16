@@ -74,7 +74,8 @@ fun HomeBottomBar(
     pagerState: PagerState,
     selectedCategory: TagCategory,
     onFabClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onReselect: (HomeTab) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val haptics = rememberJuneHaptics()
@@ -156,6 +157,8 @@ fun HomeBottomBar(
                                                     scope.launch {
                                                         pagerState.animateScrollToPage(index)
                                                     }
+                                                } else {
+                                                    onReselect(tab)
                                                 }
                                             },
                                             role = Role.Tab,

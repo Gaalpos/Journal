@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.4.12",
+    "date": "2026-12-20",
+    "changes": [
+      "Write a tag you already use, like #beach or @Ana, and it's suggested next to the entry's tags; tap it to add it."
+    ]
+  },
+  {
     "version": "v2.4.11",
     "date": "2026-12-16",
     "changes": [

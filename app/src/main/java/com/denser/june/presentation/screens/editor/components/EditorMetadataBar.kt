@@ -32,6 +32,8 @@ fun EditorMetadataBar(
     onTimePickerOpen: () -> Unit,
     onTagsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    suggestedTags: List<Tag> = emptyList(),
+    onTagSuggestionClick: (Tag) -> Unit = {},
     enabled: Boolean = true
 ) {
     val resolvedTags = rememberResolvedTags(tags, availableTags)
@@ -109,12 +111,14 @@ fun EditorMetadataBar(
         }
 
         AnimatedVisibility(
-            visible = resolvedTags.isNotEmpty(),
+            visible = resolvedTags.isNotEmpty() || suggestedTags.isNotEmpty(),
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut()
         ) {
             TagStrip(
                 tags = resolvedTags,
+                suggestedTags = suggestedTags,
+                onSuggestionClick = onTagSuggestionClick,
                 enabled = enabled,
                 onLongClick = onTagsClick,
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),

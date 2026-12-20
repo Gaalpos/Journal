@@ -1,6 +1,7 @@
 package com.denser.june.core.utils
 
 import com.denser.june.core.domain.model.Journal
+import com.denser.june.core.domain.model.Tag
 import com.denser.june.core.domain.model.enums.TagCategory
 import kotlin.math.ln
 
@@ -14,6 +15,8 @@ object TagUtils {
     private val NEWLINE_TAB_RUN_REGEX = Regex("[\\n\\r\\t]+")
     private val NEWLINE_TAB_REGEX = Regex("[\\n\\r\\t]")
     private val INVALID_HANDLE_CHARS_REGEX = Regex("[^\\p{L}\\p{N}_-]")
+
+    private val INLINE_TAG_REGEX = Regex("""(?<![\p{L}\p{N}_@#])[@#][\p{L}\p{N}_-]+""")
 
     private data class CoTagStats(
         var count: Int = 0,
@@ -32,6 +35,23 @@ object TagUtils {
 
     fun filterTagsByCategory(tags: List<String>, category: TagCategory): List<String> =
         tags.filter { getCategoryForTag(it) == category }
+
+    /** Existing tags written as `#topic` or `@person` in [content] that the entry doesn't have yet. */
+    fun findSuggestedTags(
+        content: String,
+        assignedTags: Collection<String>,
+        availableTags: Collection<Tag>
+    ): List<Tag> {
+        if (availableTags.isEmpty() || ('#' !in content && '@' !in content)) return emptyList()
+        val assigned = assignedTags.mapTo(HashSet()) { it.trim().lowercase() }
+        val known = availableTags.associateBy { it.name.lowercase() }
+        return INLINE_TAG_REGEX.findAll(content)
+            .map { it.value.lowercase() }
+            .distinct()
+            .filterNot { it in assigned }
+            .mapNotNull { known[it] }
+            .toList()
+    }
 
     fun deriveInitials(label: String): String {
         val clean = getCleanTagName(label).trim()

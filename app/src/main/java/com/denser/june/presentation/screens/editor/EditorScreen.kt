@@ -82,6 +82,9 @@ fun EditorScreen(
             viewModel.onAction(EditorAction.UpdateTags(state.tags + trimmed))
         }
     }
+    val suggestedTags = remember(state.content, state.tags, state.availableTags) {
+        TagUtils.findSuggestedTags(state.content, state.tags, state.availableTags)
+    }
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -592,6 +595,8 @@ fun EditorScreen(
                                                 formattedTime = formattedTime,
                                                 tags = state.tags,
                                                 availableTags = state.availableTags,
+                                                suggestedTags = suggestedTags,
+                                                onTagSuggestionClick = { onTagSelect(it.name) },
                                                 enabled = !isCustomizing,
                                                 onEmojiClick = {
                                                     if (!isCustomizing) {

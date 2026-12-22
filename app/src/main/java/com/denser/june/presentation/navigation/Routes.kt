@@ -29,6 +29,8 @@ sealed interface Route : NavKey {
         val initialEmoji: String? = null,
         /** A guided-writing question to answer in the new entry. */
         val initialPrompt: String? = null,
+        /** An intention the new entry is linked to. */
+        val initialIntentionId: String? = null,
         val sessionNonce: Long = 0L,
         val isAutoDocked: Boolean = false
     ) : Route, HomeSplitEntry
@@ -73,6 +75,31 @@ sealed interface Route : NavKey {
 
     @Serializable
     data class PromptTopic(val topicId: String) : Route
+
+    /** A guided pause. [momentId] is the scheduled time that asked for it, if any. */
+    @Serializable
+    data class ZenMoment(val momentId: String? = null, val nonce: Long = 0L) : Route
+
+    @Serializable
+    data object ZenSchedule : Route
+
+    @Serializable
+    data object Habits : Route
+
+    @Serializable
+    data object Phrases : Route
+
+    @Serializable
+    data object Intentions : Route
+
+    @Serializable
+    data class IntentionDetail(val intentionId: String) : Route
+
+    @Serializable
+    data object Compass : Route
+
+    @Serializable
+    data object CompassCheckIn : Route
 
     @Serializable
     data object Bin : Route, TopLevelSettingsEntry

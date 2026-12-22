@@ -24,6 +24,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import com.denser.june.core.data.repository.MoodOptionsRepository
 import com.denser.june.core.data.repository.MoodRepository
+import com.denser.june.core.data.repository.ReflectRepository
 import java.util.zip.ZipOutputStream
 
 class ExportImpl(
@@ -32,6 +33,7 @@ class ExportImpl(
     private val context: Context,
     private val moodRepo: MoodRepository,
     private val moodOptionsRepo: MoodOptionsRepository,
+    private val reflectRepo: ReflectRepository,
 ) : ExportRepo {
 
     private val delegate by lazy {
@@ -41,7 +43,8 @@ class ExportImpl(
             filesDir = context.filesDir,
             cacheDir = context.cacheDir,
             moodRepo = moodRepo,
-            moodOptionsRepo = moodOptionsRepo
+            moodOptionsRepo = moodOptionsRepo,
+            reflectRepo = reflectRepo
         )
     }
 
@@ -86,6 +89,7 @@ internal class BackupExporter(
     private val cacheDir: File,
     private val moodRepo: MoodRepository? = null,
     private val moodOptionsRepo: MoodOptionsRepository? = null,
+    private val reflectRepo: ReflectRepository? = null,
 ) {
     /** Full backups hold every entry: locked ones (they stay locked) and ones in the Bin too. */
     private suspend fun backupJournals() = journalRepo.getAllJournalsIncludeDeletedSync()
@@ -471,6 +475,14 @@ internal class BackupExporter(
                         zos.closeEntry()
                     }.onFailure { AppLogger.e(AppLogger.Category.BACKUP, "ExportImpl", "Failed to pack mood options", it) }
                 }
+                // Habits, phrases and Zen moment times.
+                reflectRepo?.let { repo ->
+                    runCatching {
+                        zos.putNextEntry(ZipEntry(BackupPaths.REFLECT))
+                        zos.write(repo.exportJson().toByteArray(Charsets.UTF_8))
+                        zos.closeEntry()
+                    }.onFailure { AppLogger.e(AppLogger.Category.BACKUP, "ExportImpl", "Failed to pack habits and phrases", it) }
+                }
 
                 if (includeSettings) {
                     try {
@@ -772,4 +784,5 @@ internal class BackupExporter(
 internal object BackupPaths {
     const val MOODS = "moods/checkins.json"
     const val MOOD_OPTIONS = "moods/options.json"
+    const val REFLECT = "reflect/data.json"
 }

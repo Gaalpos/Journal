@@ -1,6 +1,8 @@
 package com.denser.june
 
 import android.content.Intent
+import com.denser.june.notification.NotificationsHelper
+import com.denser.june.widget.PhraseWidgetProvider
 import com.denser.june.widget.PromptWidgetProvider
 import android.os.Bundle
 import android.view.WindowManager
@@ -37,6 +39,12 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private var activeActivity: WeakReference<MainActivity>? = null
+        private val shortcutActions = setOf(
+            PromptWidgetProvider.ACTION_WRITE,
+            PhraseWidgetProvider.ACTION_OPEN,
+            NotificationsHelper.ACTION_ZEN,
+            NotificationsHelper.ACTION_COMPASS
+        )
     }
 
     private val privacyPreferences: PrivacyPreferences by inject()
@@ -63,6 +71,17 @@ class MainActivity : AppCompatActivity() {
         return Route.Editor(initialPrompt = prompt, sessionNonce = System.nanoTime())
     }
 
+    /** Where a widget or the Zen notification leads, or null for any other launch. */
+    private fun shortcutRoute(intent: Intent): Route? = when {
+        // Reopened from recents: the shortcut was already followed.
+        intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        intent.action == NotificationsHelper.ACTION_ZEN ->
+            Route.ZenMoment(intent.getStringExtra(NotificationsHelper.EXTRA_ZEN_ID), nonce = System.nanoTime())
+        intent.action == NotificationsHelper.ACTION_COMPASS -> Route.Compass
+        intent.action == PhraseWidgetProvider.ACTION_OPEN -> Route.Phrases
+        else -> promptRoute(intent)
+    }
+
     override fun onStop() {
         super.onStop()
         // A question answered in the app should not stay on the home-screen widget.
@@ -83,7 +102,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
-        promptRoute(intent)?.let { route ->
+        shortcutRoute(intent)?.let { route ->
             if (lockSessionVM.isAppUnlocked.value) pendingRoute = route else pendingIntentRoute = route
             return
         }
@@ -122,7 +141,7 @@ class MainActivity : AppCompatActivity() {
                     intent.action == Intent.ACTION_EDIT ||
                     intent.action == Intent.ACTION_SEND
 
-            if (!isExternalIntent && intent.action != PromptWidgetProvider.ACTION_WRITE) {
+            if (!isExternalIntent && intent.action !in shortcutActions) {
                 val targetRoute = when {
                     intent.getBooleanExtra("OPEN_NEW_NOTE", false) -> {
                         intent.removeExtra("OPEN_NEW_NOTE")

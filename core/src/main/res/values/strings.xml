@@ -902,7 +902,7 @@
     <string name="mood_options_hint">Tap one to change its name or emoji. Hidden ones are not offered, but past moods keep them. Tip: long-press a chip to edit it.</string>
 
     <!-- Guided writing -->
-    <string name="prompts_title">Guided writing</string>
+    <string name="prompts_title">Reflect</string>
     <string name="prompts_random">Random question</string>
     <string name="prompts_another">Another one</string>
     <string name="prompts_write">Write</string>
@@ -916,4 +916,119 @@
     <string name="prompt_remove">Remove question</string>
     <string name="prompts_widget_name">Question to write about</string>
     <string name="prompts_widget_description">A random question. Tap it to write about it.</string>
+
+    <!-- Zen moments, habits and phrases -->
+    <string name="zen_title">Zen moment</string>
+    <string name="zen_card">Stop for a few minutes: breathe, notice how you feel and write a little.</string>
+    <string name="zen_start">Start now</string>
+    <string name="zen_times_button">Set times</string>
+    <string name="zen_times">Zen moment times</string>
+    <string name="zen_times_desc">Get a notification inviting you to stop and reflect. Add as many times as you like.</string>
+    <string name="zen_add_time">Add a time</string>
+    <string name="zen_name">Name (optional)</string>
+    <string name="zen_steps">What to ask</string>
+    <string name="zen_step_breathe">Breathing</string>
+    <string name="zen_step_day">My day</string>
+    <string name="zen_step_photo">Photo</string>
+    <string name="zen_step_gratitude">Gratitude</string>
+    <string name="zen_step_question">A question</string>
+    <string name="zen_notifications_off">Notifications are off for Journal, so you won\'t be told when it\'s time.</string>
+    <string name="zen_exact_off">Android may show these a few minutes late. Allow exact alarms to get them on time.</string>
+    <string name="zen_allow">Allow</string>
+    <string name="zen_breathe_title">Take a moment for yourself</string>
+    <string name="zen_breathe_in">Breathe in</string>
+    <string name="zen_breathe_out">Breathe out</string>
+    <string name="zen_breathe_text">Follow the circle a few times. Continue whenever you\'re ready.</string>
+    <string name="zen_day_morning">What would make today a good day?</string>
+    <string name="zen_day_afternoon">What have you done so far today?</string>
+    <string name="zen_day_evening">What did you do today?</string>
+    <string name="zen_photo_question">A photo of this moment or of your day</string>
+    <string name="zen_photo_gallery">Gallery</string>
+    <string name="zen_gratitude_question">What are you grateful for today?</string>
+    <string name="zen_habits_question">Which of these have you done today?</string>
+    <string name="zen_skip">Skip</string>
+    <string name="zen_finish">Finish</string>
+    <string name="zen_leave_title">Leave your Zen moment?</string>
+    <string name="zen_leave_text">You can save what you have so far as an entry.</string>
+    <string name="zen_done_title">Well done for taking this time</string>
+    <string name="zen_done_saved">Saved in your journal</string>
+    <string name="zen_message_1">Stop for a moment. How are you feeling?</string>
+    <string name="zen_message_2">Take a breath and tell your journal about today.</string>
+    <string name="zen_message_3">A few minutes just for you.</string>
+    <string name="habits_title">Habits</string>
+    <string name="habits_card">Small things, day by day</string>
+    <string name="habits_today">%1$d of %2$d done today</string>
+    <string name="habits_add">Add habit</string>
+    <string name="habits_name">Habit</string>
+    <string name="habits_empty">Choose something small you want to do often. Some ideas:</string>
+    <string name="habits_delete_title">Delete “%1$s”?</string>
+    <string name="habits_delete_text">All the days you ticked will be deleted too.</string>
+    <string name="phrases_title">Phrases</string>
+    <string name="phrases_card">Reminders to yourself, in a widget</string>
+    <string name="phrases_add">Add phrase</string>
+    <string name="phrases_desc">Things you want to remember. They take turns on the home-screen widget, and one closes each Zen moment.</string>
+    <string name="phrases_add_widget">Add widget to home screen</string>
+    <string name="phrases_ideas">Ideas</string>
+    <string name="phrases_another">Another phrase</string>
+    <string name="phrases_widget_name">Phrases to remember</string>
+    <string name="phrases_widget_description">Your own reminders to yourself, changing through the day.</string>
+    <string name="phrases_widget_empty">Tap to add your phrases</string>
+    <string-array name="habit_ideas">
+        <item>💧 Drink water</item>
+        <item>🚶 Go for a walk</item>
+        <item>📖 Read</item>
+        <item>🧘 Meditate</item>
+        <item>😴 Sleep 8 hours</item>
+        <item>📵 No phone in bed</item>
+    </string-array>
+    <string-array name="phrase_ideas">
+        <item>One step at a time.</item>
+        <item>You don\'t have to do everything today.</item>
+        <item>Talk to yourself as you would to a friend.</item>
+        <item>This will pass too.</item>
+        <item>Done is better than perfect.</item>
+    </string-array>
+
+    <!-- Intentions and life compass -->
+    <string name="intentions_title">Intentions</string>
+    <string name="intentions_card">What you want to live by</string>
+    <string name="intentions_add">New intention</string>
+    <string name="intentions_desc">Up to three things you want to live by, and why. Link entries to them and each one becomes the story of how it went.</string>
+    <string name="intentions_full">You have three intentions, enough to keep in mind. Finish one to start another.</string>
+    <string name="intentions_past">Before</string>
+    <string name="intentions_since">Since %1$s</string>
+    <string name="intentions_name">My intention</string>
+    <string name="intentions_why">Why does it matter to you?</string>
+    <string name="intentions_write">Write about it</string>
+    <string name="intentions_link">Link entries</string>
+    <string name="intentions_finish">Finish</string>
+    <string name="intentions_resume">Take it up again</string>
+    <string name="intentions_unlink">Unlink from intention</string>
+    <string name="intentions_story">Your story</string>
+    <string name="intentions_story_empty">Write about this intention or link entries you already have, and they will appear here.</string>
+    <string name="intentions_delete_text">Its entries stay in your journal.</string>
+    <string name="zen_intentions_question">Which of your intentions did you live today?</string>
+    <string name="compass_title">Life compass</string>
+    <string name="compass_card">How each part of your life is going</string>
+    <string name="compass_due">Time for a new check-in</string>
+    <string name="compass_desc">Rate eight parts of your life from 1 to 10. Do it again every three months to see how the shape changes and what needs your attention.</string>
+    <string name="compass_first">Start</string>
+    <string name="compass_new">New check-in</string>
+    <string name="compass_compared">%1$s, dashed line: %2$s</string>
+    <string name="compass_attention">Could use some attention</string>
+    <string name="compass_questions">See questions to think about it</string>
+    <string name="compass_intention">Set an intention</string>
+    <string name="compass_reminder">Remind me every 3 months</string>
+    <string name="compass_next">Next: %1$s</string>
+    <string name="compass_delete">Delete this check-in</string>
+    <string name="compass_question">How is each part of your life going?</string>
+    <string name="compass_note">What stands out? (optional)</string>
+    <string name="compass_progress">%1$d of %2$d rated</string>
+    <string name="compass_message">Three months have passed. How is each part of your life going?</string>
+    <string-array name="intention_ideas">
+        <item>🏡 Be more present with my family</item>
+        <item>🌿 Take care of my body</item>
+        <item>🐢 Live more slowly</item>
+        <item>🎨 Make time for what I enjoy</item>
+    </string-array>
 </resources>

@@ -181,6 +181,27 @@
             </intent-filter>
         </receiver>
         <receiver
+            android:name=".notification.zen.ZenReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".widget.PhraseWidgetProvider"
+            android:exported="true"
+            android:label="@string/phrases_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/phrase_widget_info" />
+        </receiver>
+        <receiver
             android:name=".widget.PromptWidgetProvider"
             android:exported="true"
             android:label="@string/prompts_widget_name">

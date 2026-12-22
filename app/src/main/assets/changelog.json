@@ -1,5 +1,17 @@
 [
   {
+    "version": "v2.5.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Zen moments: a guided pause with breathing, your mood, your day, a photo and a question. Set as many reminder times a day as you like.",
+      "Habits: tick what you do each day and keep your streak.",
+      "Phrases to remember, with a home-screen widget that changes through the day.",
+      "Intentions: up to three things you want to live by, and why. Link entries to see the story of each one.",
+      "Life compass: rate eight parts of your life every three months and see what changes.",
+      "Find it all in Reflect, the light bulb on the home screen."
+    ]
+  },
+  {
     "version": "v2.4.12",
     "date": "2026-12-20",
     "changes": [

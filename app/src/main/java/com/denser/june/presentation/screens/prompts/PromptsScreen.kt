@@ -28,11 +28,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.denser.june.core.R
+import com.denser.june.core.data.repository.ReflectRepository
 import com.denser.june.presentation.navigation.AppNavigator
 import com.denser.june.presentation.navigation.Route
 import com.denser.june.presentation.utils.safeHorizontalInsetsPadding
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import java.time.LocalDate
 
 /** Opens a new entry that answers [question]. */
 fun AppNavigator.writeAbout(question: String) {
@@ -45,6 +47,7 @@ fun PromptsScreen(viewModel: PromptsVM = koinViewModel()) {
     val navigator = koinInject<AppNavigator>()
     val answered by viewModel.answered.collectAsStateWithLifecycle()
     val random by viewModel.random.collectAsStateWithLifecycle()
+    val reflect by koinInject<ReflectRepository>().data.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -68,6 +71,49 @@ fun PromptsScreen(viewModel: PromptsVM = koinViewModel()) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item(key = "zen", span = { GridItemSpan(maxLineSpan) }) {
+                ZenCard(
+                    onStart = { navigator.navigateTo(Route.ZenMoment(nonce = System.nanoTime()), isSingleTop = true) },
+                    onTimes = { navigator.navigateTo(Route.ZenSchedule, isSingleTop = true) }
+                )
+            }
+            item(key = "habits") {
+                val today = LocalDate.now()
+                val due = reflect.habits.filter { it.isScheduled(today) }
+                ShortcutCard(
+                    emoji = "🌱",
+                    title = stringResource(R.string.habits_title),
+                    subtitle = if (due.isEmpty()) stringResource(R.string.habits_card)
+                    else stringResource(R.string.habits_today, due.count { it.isDone(today) }, due.size),
+                    onClick = { navigator.navigateTo(Route.Habits, isSingleTop = true) }
+                )
+            }
+            item(key = "phrases") {
+                ShortcutCard(
+                    emoji = "💬",
+                    title = stringResource(R.string.phrases_title),
+                    subtitle = stringResource(R.string.phrases_card),
+                    onClick = { navigator.navigateTo(Route.Phrases, isSingleTop = true) }
+                )
+            }
+            item(key = "intentions") {
+                val active = reflect.activeIntentions
+                ShortcutCard(
+                    emoji = "🎯",
+                    title = stringResource(R.string.intentions_title),
+                    subtitle = if (active.isEmpty()) stringResource(R.string.intentions_card) else active.joinToString(" · ") { it.name },
+                    onClick = { navigator.navigateTo(Route.Intentions, isSingleTop = true) }
+                )
+            }
+            item(key = "compass") {
+                val isDue = reflect.nextCompassDate?.let { !it.isAfter(LocalDate.now()) } == true
+                ShortcutCard(
+                    emoji = "🧭",
+                    title = stringResource(R.string.compass_title),
+                    subtitle = stringResource(if (isDue) R.string.compass_due else R.string.compass_card),
+                    onClick = { navigator.navigateTo(Route.Compass, isSingleTop = true) }
+                )
+            }
             item(key = "random", span = { GridItemSpan(maxLineSpan) }) {
                 RandomPromptCard(
                     prompt = random,
@@ -91,6 +137,67 @@ fun PromptsScreen(viewModel: PromptsVM = koinViewModel()) {
                     onClick = { navigator.navigateTo(Route.PromptTopic(topic.id), isSingleTop = true) }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ZenCard(onStart: () -> Unit, onTimes: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        ),
+        onClick = onStart
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Text(
+                "🧘 " + stringResource(R.string.zen_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.zen_card), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onStart) { Text(stringResource(R.string.zen_start)) }
+                FilledTonalButton(onClick = onTimes) {
+                    Icon(painterResource(R.drawable.schedule_24px), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.zen_times_button))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShortcutCard(emoji: String, title: String, subtitle: String, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    ) {
+        Column(Modifier.padding(16.dp).fillMaxWidth()) {
+            Text(emoji, style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            // Two lines whatever the text, so both cards match.
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

@@ -36,7 +36,8 @@ class EditorVM(
     private val journalPrefs: JournalPreferences,
     private val songRepo: SongRepository,
     private val navigator: AppNavigator,
-    private val billingHandler: BillingHandler
+    private val billingHandler: BillingHandler,
+    private val reflectRepo: com.denser.june.core.data.repository.ReflectRepository
 ) : ViewModel() {
     private val editorRoute = initialRoute
     private val journalId = editorRoute?.journalId
@@ -70,6 +71,7 @@ class EditorVM(
                 content = initialContent,
                 emoji = initialEmoji,
                 prompt = editorRoute?.initialPrompt?.ifBlank { null },
+                intentionId = editorRoute?.initialIntentionId,
                 dateTime = routeDate ?: getTodayAtMidnight(),
                 tags = editorRoute?.initialTags ?: emptyList(),
                 isDraft = true,
@@ -397,6 +399,10 @@ class EditorVM(
             is EditorAction.SetMood -> updateState { it.copy(mood = action.mood) }
             is EditorAction.RemoveMood -> updateState { it.copy(mood = null) }
             is EditorAction.RemovePrompt -> updateState { it.copy(prompt = null) }
+            is EditorAction.UnlinkIntention -> {
+                _state.update { if (it.intentionId == action.intentionId) it.copy(intentionId = null) else it }
+                existingJournal?.id?.let { reflectRepo.setEntryLinked(action.intentionId, it, linked = false) }
+            }
 
             is EditorAction.AddAudio -> {
                 sessionCreatedAudioPaths.add(action.audio.path)
@@ -817,6 +823,7 @@ class EditorVM(
 
             if (isNewEntry) {
                 val newId = journalRepo.insertJournal(journalToSave)
+                _state.value.intentionId?.let { reflectRepo.setEntryLinked(it, newId, linked = true) }
                 val savedDraft = journalToSave.copy(id = newId)
                 existingJournal = savedDraft
                 sessionCreatedAudioPaths.clear()
@@ -901,6 +908,7 @@ class EditorVM(
                 existingJournal = journalToSave
             } else {
                 val newId = journalRepo.insertJournal(journalToSave)
+                _state.value.intentionId?.let { reflectRepo.setEntryLinked(it, newId, linked = true) }
                 existingJournal = journalToSave.copy(id = newId)
                 _state.update { it.copy(journalId = newId) }
             }

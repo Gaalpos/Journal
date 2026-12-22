@@ -22,12 +22,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.denser.june.core.R
 
-/** The question an entry answers: above the title in the editor, smaller on entry cards. */
+/** The question an entry answers, or the intention it is about: above the title in the editor, smaller on entry cards. */
 @Composable
 fun PromptBanner(
     prompt: String,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    emoji: String = "💭",
+    removeLabel: String = stringResource(R.string.prompt_remove),
     onRemove: (() -> Unit)? = null,
 ) {
     Surface(
@@ -45,7 +47,7 @@ fun PromptBanner(
             ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("💭", style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium)
+            Text(emoji, style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium)
             Spacer(Modifier.width(if (compact) 6.dp else 10.dp))
             Text(
                 text = prompt,
@@ -59,7 +61,7 @@ fun PromptBanner(
                 IconButton(onClick = onRemove, modifier = Modifier.size(36.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.close_24px),
-                        contentDescription = stringResource(R.string.prompt_remove),
+                        contentDescription = removeLabel,
                         modifier = Modifier.size(18.dp)
                     )
                 }

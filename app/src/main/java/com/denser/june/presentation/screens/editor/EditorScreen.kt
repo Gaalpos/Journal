@@ -82,6 +82,7 @@ fun EditorScreen(
             viewModel.onAction(EditorAction.UpdateTags(state.tags + trimmed))
         }
     }
+    val reflect by koinInject<com.denser.june.core.data.repository.ReflectRepository>().data.collectAsStateWithLifecycle()
     val suggestedTags = remember(state.content, state.tags, state.availableTags) {
         TagUtils.findSuggestedTags(state.content, state.tags, state.availableTags)
     }
@@ -523,6 +524,17 @@ fun EditorScreen(
                                                     ?: MaterialTheme.typography.headlineMedium.fontFamily
                                             )
 
+                                        reflect.intentions.filter { it.id == state.intentionId || state.journalId in it.entryIds }.forEach { intention ->
+                                            com.denser.june.presentation.screens.prompts.PromptBanner(
+                                                prompt = intention.name,
+                                                emoji = intention.emoji,
+                                                removeLabel = stringResource(R.string.intentions_unlink),
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                                onRemove = if (isCustomizing) null else {
+                                                    { viewModel.onAction(EditorAction.UnlinkIntention(intention.id)) }
+                                                }
+                                            )
+                                        }
                                         state.prompt?.let { prompt ->
                                             com.denser.june.presentation.screens.prompts.PromptBanner(
                                                 prompt = prompt,

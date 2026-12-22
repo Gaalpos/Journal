@@ -176,7 +176,7 @@ fun ReminderScreen() {
 }
 
 @Composable
-private fun getRepeatSummary(days: Set<DayOfWeek>): String {
+internal fun getRepeatSummary(days: Set<DayOfWeek>): String {
     return when {
         days.size == 7 -> stringResource(R.string.repeat_daily)
         days.isEmpty() -> stringResource(R.string.repeat_none)

@@ -16,6 +16,8 @@ data class EditorState(
     val mood: JournalMood? = null,
     /** The guided-writing question this entry answers, shown above the title. */
     val prompt: String? = null,
+    /** The intention to link a new entry to once it is first saved. */
+    val intentionId: String? = null,
     val songDetails: SongDetails? = null,
     val audios: List<JournalAudio> = emptyList(),
     val tags: List<String> = emptyList(),

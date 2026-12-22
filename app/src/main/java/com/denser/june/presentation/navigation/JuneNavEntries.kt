@@ -14,6 +14,7 @@ import com.denser.june.presentation.screens.mood.MoodCheckInVM
 import org.koin.core.parameter.parametersOf
 import com.denser.june.presentation.screens.home.tags.TagDetailScreen
 import com.denser.june.presentation.screens.home.tags.TagDetailVM
+import com.denser.june.presentation.screens.reflect.*
 import com.denser.june.presentation.screens.search.SearchScreen
 import com.denser.june.presentation.screens.settings.SettingsScreen
 import com.denser.june.presentation.screens.settings.screens.*
@@ -110,6 +111,16 @@ internal fun EntryProviderScope<Route>.homeAndEditorEntries(
     entry<Route.PromptTopic> { route ->
         com.denser.june.presentation.screens.prompts.PromptTopicScreen(topicId = route.topicId)
     }
+    entry<Route.ZenMoment> { route ->
+        ZenMomentScreen(koinViewModel<ZenMomentVM>(key = route.toString()) { parametersOf(route) })
+    }
+    entry<Route.ZenSchedule> { ZenScheduleScreen() }
+    entry<Route.Habits> { HabitsScreen() }
+    entry<Route.Phrases> { PhrasesScreen() }
+    entry<Route.Intentions> { IntentionsScreen() }
+    entry<Route.IntentionDetail> { route -> IntentionScreen(route.intentionId) }
+    entry<Route.Compass> { CompassScreen() }
+    entry<Route.CompassCheckIn> { CompassCheckInScreen() }
 
     entry<Route.MediaViewerRoute>(
         metadata = fadeTransitionMetadata

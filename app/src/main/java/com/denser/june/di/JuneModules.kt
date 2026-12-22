@@ -1,6 +1,8 @@
 package com.denser.june.di
 
+import com.denser.june.presentation.navigation.Route
 import com.denser.june.presentation.screens.prompts.PromptsVM
+import com.denser.june.presentation.screens.reflect.ZenMomentVM
 import android.content.Context
 import com.denser.june.presentation.screens.map.JournalMapVM
 import com.denser.june.presentation.screens.stats.StatsVM
@@ -82,13 +84,23 @@ val juneModules = module {
             journalPrefs = get(),
             songRepo = get(),
             navigator = get(),
-            billingHandler = get()
+            billingHandler = get(),
+            reflectRepo = get()
         )
     }
     viewModelOf(::JournalsVM)
     viewModelOf(::JournalMapVM)
     viewModelOf(::StatsVM)
     viewModelOf(::PromptsVM)
+    viewModel { params ->
+        ZenMomentVM(
+            momentId = params.get<Route.ZenMoment>().momentId,
+            context = get(),
+            repository = get(),
+            journalRepo = get(),
+            journalPrefs = get()
+        )
+    }
     viewModelOf(::MoodVM)
     viewModel { params ->
         val route = params.get<com.denser.june.presentation.navigation.Route.MoodCheckIn>()

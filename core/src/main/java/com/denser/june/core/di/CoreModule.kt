@@ -71,6 +71,7 @@ val coreModule = module {
     single { get<JournalDatabase>().moodDao() }
     single { com.denser.june.core.data.repository.MoodRepository(get()) }
     single { com.denser.june.core.data.repository.MoodOptionsRepository(get()) }
+    single { com.denser.june.core.data.repository.ReflectRepository(File(get<Context>().filesDir, "reflect.json")) }
     single { com.denser.june.core.data.mirror.FolderMirrorManager(get(), get(), get(), get(), get(named("ApplicationScope"))) }
 
     singleOf(::SyncGate)

@@ -23,6 +23,7 @@ import com.denser.june.core.domain.sync.SyncGate
 import java.io.File
 import com.denser.june.core.data.repository.MoodOptionsRepository
 import com.denser.june.core.data.repository.MoodRepository
+import com.denser.june.core.data.repository.ReflectRepository
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -34,6 +35,7 @@ class RestoreImpl(
     private val context: Context,
     private val moodRepo: MoodRepository,
     private val moodOptionsRepo: MoodOptionsRepository,
+    private val reflectRepo: ReflectRepository,
     private val syncGate: SyncGate = SyncGate()
 ) : RestoreRepo {
 
@@ -46,6 +48,7 @@ class RestoreImpl(
             syncGate = syncGate,
             moodRepo = moodRepo,
             moodOptionsRepo = moodOptionsRepo,
+            reflectRepo = reflectRepo,
             openInputStream = { path ->
                 val directFile = File(path)
                 if (directFile.exists() && directFile.isFile) {
@@ -71,6 +74,7 @@ internal class BackupRestorer(
     private val syncGate: SyncGate = SyncGate(),
     private val moodRepo: MoodRepository? = null,
     private val moodOptionsRepo: MoodOptionsRepository? = null,
+    private val reflectRepo: ReflectRepository? = null,
     private val openInputStream: (String) -> InputStream?
 ) {
 
@@ -96,6 +100,7 @@ internal class BackupRestorer(
                 var settingsJson: String? = null
                 var moodsJson: String? = null
                 var moodOptionsJson: String? = null
+                var reflectJson: String? = null
                 var isLegacy = false
                 var isMarkdown = false
 
@@ -179,6 +184,8 @@ internal class BackupRestorer(
                                         moodsJson = String(zis.readBytes(), Charsets.UTF_8)
                                     } else if (entryName == BackupPaths.MOOD_OPTIONS) {
                                         moodOptionsJson = String(zis.readBytes(), Charsets.UTF_8)
+                                    } else if (entryName == BackupPaths.REFLECT) {
+                                        reflectJson = String(zis.readBytes(), Charsets.UTF_8)
                                     } else if (entryName == "settings.json" || entryName == "settings/settings.json") {
                                         settingsJson = String(zis.readBytes(), Charsets.UTF_8)
                                         AppLogger.d(AppLogger.Category.BACKUP, TAG, "Detected settings.json in backup archive")
@@ -245,6 +252,8 @@ internal class BackupRestorer(
                 val restoredMoods = moodsJson?.let { json -> moodRepo?.importJson(json) } ?: 0
                 if (restoredMoods > 0) AppLogger.d(AppLogger.Category.BACKUP, TAG, "Restored $restoredMoods mood check-ins")
 
+                reflectJson?.let { json -> reflectRepo?.importJson(json) }
+
                 var settingsRestored = false
                 if (settingsJson != null) {
                     val restoreResult = settingsBackupRepo.restoreSettingsJson(settingsJson)
@@ -256,7 +265,7 @@ internal class BackupRestorer(
                     }
                 }
 
-                if (journalsList.isEmpty() && !settingsRestored && restoredTagsPayload == null && moodsJson == null) {
+                if (journalsList.isEmpty() && !settingsRestored && restoredTagsPayload == null && moodsJson == null && reflectJson == null) {
                     AppLogger.e(AppLogger.Category.BACKUP, TAG, "No journals, tags, or settings found in backup file to restore")
                     return@holdWhile Result.failure(RestoreException.InvalidFile)
                 }

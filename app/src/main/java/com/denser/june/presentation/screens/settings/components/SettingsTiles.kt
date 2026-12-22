@@ -59,6 +59,14 @@ object SettingsTileRegistry {
                 content = { RemindersTile() }
             ),
             SettingTile(
+                key = "ZEN_TIMES",
+                title = stringResource(R.string.zen_times),
+                subtitle = { context, _ -> context.getString(R.string.zen_times_desc) },
+                category = "General",
+                keywords = listOf("zen", "reflect", "meditation", "breathe", "notification", "schedule", "mood"),
+                content = { ZenTimesTile() }
+            ),
+            SettingTile(
                 key = "INCLUDE_TIME",
                 title = stringResource(R.string.include_time),
                 subtitle = { _, _ -> null },

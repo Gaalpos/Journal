@@ -3,6 +3,7 @@ package com.denser.june.presentation.screens.prompts
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.denser.june.core.domain.preferences.JournalPreferences
 import com.denser.june.core.domain.repository.JournalRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,9 +17,14 @@ import kotlinx.coroutines.flow.stateIn
 class PromptsVM(
     private val context: Context,
     journalRepo: JournalRepository,
+    journalPrefs: JournalPreferences,
 ) : ViewModel() {
 
     val topics: List<PromptTopic> = PromptBank.topics(context)
+
+    /** Off until the setting is read, so hidden questions never flash on screen. */
+    val showQuestions: StateFlow<Boolean> = journalPrefs.isReflectQuestionsEnabled()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     /** Each answered question, with the id of its newest entry. */
     val answered: StateFlow<Map<String, String>> = journalRepo.getJournals()

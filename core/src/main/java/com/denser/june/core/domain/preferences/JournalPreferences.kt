@@ -89,6 +89,10 @@ interface JournalPreferences {
     fun isTagCategoriesAtBottom(): Flow<Boolean>
     suspend fun setTagCategoriesAtBottom(enabled: Boolean)
 
+    /** Whether Reflect shows the random question and the question topics. */
+    fun isReflectQuestionsEnabled(): Flow<Boolean>
+    suspend fun setReflectQuestionsEnabled(enabled: Boolean)
+
     fun binRetention(): Flow<BinRetention>
     suspend fun setBinRetention(retention: BinRetention)
 

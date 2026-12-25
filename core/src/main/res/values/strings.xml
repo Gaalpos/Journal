@@ -903,6 +903,8 @@
 
     <!-- Guided writing -->
     <string name="prompts_title">Reflect</string>
+    <string name="reflect_questions">Questions in Reflect</string>
+    <string name="reflect_questions_desc">Show the random question and the topics. Entries you wrote from a question keep it.</string>
     <string name="prompts_random">Random question</string>
     <string name="prompts_another">Another one</string>
     <string name="prompts_write">Write</string>

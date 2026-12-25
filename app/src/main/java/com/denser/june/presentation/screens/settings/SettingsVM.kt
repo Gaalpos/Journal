@@ -163,7 +163,8 @@ class SettingsVM(
             autoBackupPrefs.getIncludeSettings(),
             journalPrefs.binRetention(),
             journalPrefs.isHapticFeedbackEnabled(),
-            journalPrefs.isLargeHomeCardsEnabled()
+            journalPrefs.isLargeHomeCardsEnabled(),
+            journalPrefs.isReflectQuestionsEnabled()
         )
     ) { array ->
         val local = array[0] as SettingsState
@@ -209,6 +210,7 @@ class SettingsVM(
             binRetention = array[44] as BinRetention,
             isHapticFeedbackEnabled = array[45] as Boolean,
             isLargeHomeCardsEnabled = array[46] as Boolean,
+            isReflectQuestionsEnabled = array[47] as Boolean,
 
             appTheme = local.appTheme.copy(
                 seedColor = array[1] as Int,
@@ -356,6 +358,7 @@ class SettingsVM(
                 is SettingsAction.OnMarkdownToggle -> journalPrefs.setMarkdownEnabled(action.enabled)
                 is SettingsAction.OnAlwaysOpenNewNoteToggle -> journalPrefs.setAlwaysOpenNewNote(action.enabled)
                 is SettingsAction.OnLargeHomeCardsToggle -> journalPrefs.setLargeHomeCardsEnabled(action.enabled)
+                is SettingsAction.OnReflectQuestionsToggle -> journalPrefs.setReflectQuestionsEnabled(action.enabled)
                 is SettingsAction.OnKeyboardAutocorrectToggle -> journalPrefs.setKeyboardAutocorrectEnabled(action.enabled)
                 is SettingsAction.OnKeyboardCapitalizationToggle -> journalPrefs.setKeyboardCapitalizationEnabled(action.enabled)
                 is SettingsAction.OnEditorLayoutDirectionChange -> journalPrefs.setEditorLayoutDirection(action.direction)

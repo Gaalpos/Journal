@@ -107,7 +107,8 @@ class SettingsBackupRepoImpl(
             compressAudioEnabled = compressAudio,
             audioCompressionQuality = audioQuality,
             binRetention = binRetention.name,
-            hapticFeedbackEnabled = hapticFeedbackEnabled
+            hapticFeedbackEnabled = hapticFeedbackEnabled,
+            reflectQuestionsEnabled = journalPreferences.isReflectQuestionsEnabled().first()
         )
 
         val mapTheme = journalPreferences.mapTheme().first()
@@ -210,6 +211,7 @@ class SettingsBackupRepoImpl(
             journalPreferences.setAudioCompressionQuality(it.audioCompressionQuality)
             journalPreferences.setBinRetention(BinRetention.fromName(it.binRetention))
             journalPreferences.setHapticFeedbackEnabled(it.hapticFeedbackEnabled)
+            journalPreferences.setReflectQuestionsEnabled(it.reflectQuestionsEnabled)
         }
 
         backup.map?.let {

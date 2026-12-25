@@ -47,6 +47,7 @@ fun PromptsScreen(viewModel: PromptsVM = koinViewModel()) {
     val navigator = koinInject<AppNavigator>()
     val answered by viewModel.answered.collectAsStateWithLifecycle()
     val random by viewModel.random.collectAsStateWithLifecycle()
+    val showQuestions by viewModel.showQuestions.collectAsStateWithLifecycle()
     val reflect by koinInject<ReflectRepository>().data.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -114,28 +115,30 @@ fun PromptsScreen(viewModel: PromptsVM = koinViewModel()) {
                     onClick = { navigator.navigateTo(Route.Compass, isSingleTop = true) }
                 )
             }
-            item(key = "random", span = { GridItemSpan(maxLineSpan) }) {
-                RandomPromptCard(
-                    prompt = random,
-                    onShuffle = { viewModel.shuffle() },
-                    onWrite = { random?.let { navigator.writeAbout(it.text) } }
-                )
-            }
-            item(key = "topics_header", span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = stringResource(R.string.prompts_topics),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 8.dp, start = 4.dp)
-                )
-            }
-            items(viewModel.topics, key = { it.id }) { topic ->
-                val done = topic.questions.count { it.trim() in answered }
-                TopicCard(
-                    topic = topic,
-                    answeredCount = done,
-                    onClick = { navigator.navigateTo(Route.PromptTopic(topic.id), isSingleTop = true) }
-                )
+            if (showQuestions) {
+                item(key = "random", span = { GridItemSpan(maxLineSpan) }) {
+                    RandomPromptCard(
+                        prompt = random,
+                        onShuffle = { viewModel.shuffle() },
+                        onWrite = { random?.let { navigator.writeAbout(it.text) } }
+                    )
+                }
+                item(key = "topics_header", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        text = stringResource(R.string.prompts_topics),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 8.dp, start = 4.dp)
+                    )
+                }
+                items(viewModel.topics, key = { it.id }) { topic ->
+                    val done = topic.questions.count { it.trim() in answered }
+                    TopicCard(
+                        topic = topic,
+                        answeredCount = done,
+                        onClick = { navigator.navigateTo(Route.PromptTopic(topic.id), isSingleTop = true) }
+                    )
+                }
             }
         }
     }

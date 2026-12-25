@@ -67,6 +67,14 @@ object SettingsTileRegistry {
                 content = { ZenTimesTile() }
             ),
             SettingTile(
+                key = "REFLECT_QUESTIONS",
+                title = stringResource(R.string.reflect_questions),
+                subtitle = { context, _ -> context.getString(R.string.reflect_questions_desc) },
+                category = "General",
+                keywords = listOf("reflect", "question", "questions", "prompt", "prompts", "topics", "random", "writing", "hide"),
+                content = { ReflectQuestionsTile() }
+            ),
+            SettingTile(
                 key = "INCLUDE_TIME",
                 title = stringResource(R.string.include_time),
                 subtitle = { _, _ -> null },

@@ -92,6 +92,9 @@ class FakeJournalPreferences(
     override fun isLargeHomeCardsEnabled(): Flow<Boolean> = _largeHomeCards
     override suspend fun setLargeHomeCardsEnabled(enabled: Boolean) { _largeHomeCards.value = enabled }
 
+    private val _reflectQuestions = MutableStateFlow(true)
+    override fun isReflectQuestionsEnabled(): Flow<Boolean> = _reflectQuestions
+    override suspend fun setReflectQuestionsEnabled(enabled: Boolean) { _reflectQuestions.value = enabled }
     private val _tagCategoriesAtBottom = MutableStateFlow(false)
     override fun isTagCategoriesAtBottom(): Flow<Boolean> = _tagCategoriesAtBottom
     override suspend fun setTagCategoriesAtBottom(enabled: Boolean) { _tagCategoriesAtBottom.value = enabled }

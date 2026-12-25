@@ -62,6 +62,7 @@ fun GeneralSettingsScreen() {
             val othersGroup = listOfNotNull(
                 generalTiles["REMINDERS"],
                 generalTiles["ZEN_TIMES"],
+                generalTiles["REFLECT_QUESTIONS"],
                 generalTiles["MAP_SETTINGS"],
                 generalTiles["HAPTIC_FEEDBACK"]
             )

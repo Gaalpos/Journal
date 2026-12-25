@@ -295,7 +295,8 @@ class SettingsBackupTest {
                 compressAudioEnabled = true,
                 audioCompressionQuality = 64,
                 binRetention = "SEVEN_DAYS",
-                hapticFeedbackEnabled = false
+                hapticFeedbackEnabled = false,
+                reflectQuestionsEnabled = false
             ),
             map = MapSettingsBackup(
                 mapTheme = "DARK",
@@ -337,6 +338,7 @@ class SettingsBackupTest {
         assertTrue(fakeJournalPrefs.reminderDays().first().contains(DayOfWeek.SATURDAY))
         assertEquals(BinRetention.SEVEN_DAYS, fakeJournalPrefs.binRetention().first())
         assertFalse(fakeJournalPrefs.isHapticFeedbackEnabled().first())
+        assertFalse(fakeJournalPrefs.isReflectQuestionsEnabled().first())
 
         // Verify map
         assertEquals(MapStyleProvider.STADIA, fakeJournalPrefs.mapStyleProvider().first())
@@ -410,6 +412,9 @@ class SettingsBackupTest {
         private val _largeHomeCards = MutableStateFlow(false)
         override fun isLargeHomeCardsEnabled(): Flow<Boolean> = _largeHomeCards
         override suspend fun setLargeHomeCardsEnabled(enabled: Boolean) { _largeHomeCards.value = enabled }
+        private val _reflectQuestions = MutableStateFlow(true)
+        override fun isReflectQuestionsEnabled(): Flow<Boolean> = _reflectQuestions
+        override suspend fun setReflectQuestionsEnabled(enabled: Boolean) { _reflectQuestions.value = enabled }
         private val _tagCategoriesAtBottom = MutableStateFlow(false)
         override fun isTagCategoriesAtBottom(): Flow<Boolean> = _tagCategoriesAtBottom
         override suspend fun setTagCategoriesAtBottom(enabled: Boolean) { _tagCategoriesAtBottom.value = enabled }

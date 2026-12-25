@@ -48,6 +48,7 @@ class JournalPreferencesImpl(
         val AUDIO_COMPRESSION_QUALITY = intPreferencesKey("audio_compression_quality")
         val MAP_THEME_ACCENT_ENABLED = booleanPreferencesKey("map_theme_accent_enabled")
         val LARGE_HOME_CARDS_ENABLED = booleanPreferencesKey("large_home_cards_enabled")
+        val REFLECT_QUESTIONS_ENABLED = booleanPreferencesKey("reflect_questions_enabled")
         val TAG_CATEGORIES_AT_BOTTOM = booleanPreferencesKey("tag_categories_at_bottom")
         val BIN_RETENTION = stringPreferencesKey("bin_retention")
         val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
@@ -334,6 +335,15 @@ class JournalPreferencesImpl(
     override suspend fun setLargeHomeCardsEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[LARGE_HOME_CARDS_ENABLED] = enabled
+        }
+    }
+
+    override fun isReflectQuestionsEnabled(): Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[REFLECT_QUESTIONS_ENABLED] ?: true }
+
+    override suspend fun setReflectQuestionsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[REFLECT_QUESTIONS_ENABLED] = enabled
         }
     }
 

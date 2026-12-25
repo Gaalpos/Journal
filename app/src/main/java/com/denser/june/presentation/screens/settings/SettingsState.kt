@@ -46,6 +46,7 @@ data class SettingsState(
     val isMarkdownEnabled: Boolean = true,
     val alwaysOpenNewNote: Boolean = false,
     val isLargeHomeCardsEnabled: Boolean = false,
+    val isReflectQuestionsEnabled: Boolean = true,
     val isKeyboardAutocorrectEnabled: Boolean = true,
     val isKeyboardCapitalizationEnabled: Boolean = true,
     val editorLayoutDirection: EditorLayoutDirection = EditorLayoutDirection.AUTO,

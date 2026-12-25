@@ -854,6 +854,8 @@
 
     <!-- Escritura guiada -->
     <string name="prompts_title">Reflexionar</string>
+    <string name="reflect_questions">Preguntas en Reflexionar</string>
+    <string name="reflect_questions_desc">Muestra la pregunta al azar y los temas. Las entradas escritas a partir de una pregunta la conservan.</string>
     <string name="prompts_random">Pregunta al azar</string>
     <string name="prompts_another">Otra</string>
     <string name="prompts_write">Escribir</string>

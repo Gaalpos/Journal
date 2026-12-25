@@ -1,0 +1,1 @@
+- Hide the questions in Reflect if you don't want them: turn off "Questions in Reflect" in Settings, General. Entries you wrote from a question keep it.

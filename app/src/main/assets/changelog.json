@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2.5.1",
+    "date": "2026-12-25",
+    "changes": [
+      "Journal is now signed with a new permanent key, so moving to this version from 2.5.0 or earlier means a one-time reinstall. Later updates install normally.",
+      "If you made a backup in the old version, restore it in Settings, Data & Sync. Then set up app lock, vault lock, cloud sync, folder sync and automatic backups again."
+    ]
+  },
+  {
     "version": "v2.5.0",
     "date": "2026-12-22",
     "changes": [

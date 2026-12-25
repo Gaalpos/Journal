@@ -74,9 +74,9 @@ June is localized by community contributors on [Hosted Weblate](https://hosted.w
 
 ## Security & Verification
 
-- **Signing Certificate (GitHub Releases):**
+- **Signing Certificate (Journal 2.5.1 and later, SHA-256):**
   ```
-  E8:21:01:FC:C2:20:98:61:AF:DF:81:1C:03:12:F6:2A:A5:BA:8B:E3:10:E1:D2:74:C6:91:CE:6E:B5:D1:B7:BB
+  A3:96:D5:5D:C2:F6:84:8D:F3:B2:F0:7D:E1:86:7C:F2:08:96:28:27:6B:3C:14:D8:B2:21:D4:06:F5:AC:A1:35
   ```
 - **Artifact Attestations:** Official GitHub releases are cryptographically signed and verifiable via the [Attestations Dashboard](https://github.com/DenserMeerkat/June/attestations) or the GitHub CLI:
   ```bash
